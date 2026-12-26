@@ -1,0 +1,96 @@
+/// JSON shapes shared by the REST API and the WebSocket event stream.
+namespace bridge
+
+@derive(std.Json, Eq, Show)
+pub struct Pane {
+    pub id: str,
+    pub workspace_id: str,
+    pub title: str,
+    pub cwd: str,
+    pub status: str,
+    pub updated_at: i64,
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Message {
+    pub id: i64,
+    pub pane_id: str,
+    pub role: str,
+    pub body: str,
+    pub created_at: i64,
+}
+
+@derive(std.Json)
+pub struct NewPane {
+    pub id: str,
+    pub workspace_id: str = "w1",
+    pub title: str,
+    pub cwd: str,
+}
+
+@derive(std.Json)
+pub struct Rename { pub title: str }
+
+@derive(std.Json)
+pub struct NewMessage {
+    pub role: str,
+    pub body: str,
+}
+
+@derive(std.Json)
+pub struct ExecRequest {
+    pub cmd: str,
+    pub args: Vec<str> = [],
+}
+
+@derive(std.Json)
+pub struct Health { pub ok: bool = true, pub engine: str = "blood", pub uptime_ms: u64 }
+
+@derive(std.Json)
+pub struct PanesReply { pub ok: bool = true, pub panes: Vec<Pane> }
+
+@derive(std.Json)
+pub struct PaneReply { pub ok: bool = true, pub pane: Pane }
+
+@derive(std.Json)
+pub struct RenameReply { pub ok: bool = true, pub paneId: str, pub title: str }
+
+@derive(std.Json, Copy)
+pub struct MessageReply { pub ok: bool = true, pub messageId: i64 }
+
+@derive(std.Json)
+pub struct MessagesReply { pub ok: bool = true, pub messages: Vec<Message> }
+
+@derive(std.Json, Copy)
+pub struct ExecReply { pub ok: bool = true, pub lines: u64, pub bytes: u64 }
+
+@derive(std.Json)
+pub struct ErrorReply { pub ok: bool = false, pub error: str }
+
+@derive(std.Json)
+pub struct PaneCreated { pub r#type: str = "pane_created", pub pane: Pane }
+
+@derive(std.Json)
+pub struct PaneRenamed { pub r#type: str = "pane_renamed", pub paneId: str, pub title: str, pub updatedAt: i64 }
+
+@derive(std.Json)
+pub struct PaneMessage { pub r#type: str = "pane_message", pub paneId: str, pub message: Message }
+
+@derive(std.Json)
+pub struct ExecChunk { pub r#type: str = "exec_chunk", pub execId: u64, pub seq: u64, pub line: str }
+
+/// Answers `{"type":"ping","ts":<num>}` with `{"type":"pong","ts":<num>}`, echoing the number's
+/// own bytes so no precision is lost. Any other text answers `None`.
+pub fn pong_for(text: [u8]) -> Option<str> {
+    try {
+        let c = std.json.Cursor.new(text)
+        if c.field("type")?.as_str()? != "ping" { return .None }
+        let ts = c.field("ts")?
+        if ts.kind()? != std.json.Kind.Number { return .None }
+        let raw: str = std.bytes.to_str(ts.raw()?)?
+        .Some("{\"type\":\"pong\",\"ts\":$raw}")
+    } catch {
+        std.json.Bad { .. } => .None,
+        std.Malformed { .. } => .None,
+    }
+}

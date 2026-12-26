@@ -1,0 +1,43 @@
+namespace bridge
+
+test "panes and messages survive closing and reopening the database" {
+    provide { std.sys.MemFs } {
+        let first = open_store("/t/bridge.sqlite")?
+        provide { Store.Sqlite(move first) } {
+            let _ = Store.create_pane(NewPane { id: "a", title: "one", cwd: "/tmp" }, 10)?
+            let _ = Store.create_pane(NewPane { id: "b", workspace_id: "w2", title: "two", cwd: "/" }, 20)?
+            Store.rename_pane("a", "it's renamed", 30)?
+            for i in 0..5 { let _ = Store.add_message("a", NewMessage { role: "user", body: "m$i" }, 40)? }
+        }
+        let second = open_store("/t/bridge.sqlite")?
+        provide { Store.Sqlite(move second) } {
+            let panes = Store.panes()?
+            assert panes.len() == 2
+            assert panes[0].id == "a" && panes[0].title == "it's renamed" && panes[0].updated_at == 30
+            assert panes[1].workspace_id == "w2" && panes[1].status == "idle"
+            let msgs = Store.messages("a", 2)?
+            assert msgs.len() == 2
+            assert msgs[0].body == "m3" && msgs[1].body == "m4"
+        }
+    }
+}
+
+test "store reports duplicates and missing panes" {
+    provide { std.sys.MemFs } {
+        let opened = open_store("/t/bridge.sqlite")?
+        provide { Store.Sqlite(move opened) } {
+            let pane = NewPane { id: "a", title: "one", cwd: "/tmp" }
+            let _ = Store.create_pane(pane, 1)?
+            assert (try Store.create_pane(pane, 2)) is .Err(StoreError.Conflict)
+            assert (try Store.rename_pane("nope", "x", 3)) is .Err(StoreError.NotFound)
+            assert (try Store.add_message("nope", NewMessage { role: "user", body: "x" }, 4)) is .Err(StoreError.NotFound)
+        }
+    }
+}
+
+test "ping frames echo the timestamp bytes and other text is ignored" {
+    assert pong_for("{\"type\":\"ping\",\"ts\":1766700000123.25}") == .Some("{\"type\":\"pong\",\"ts\":1766700000123.25}")
+    assert pong_for("{\"type\":\"hello\",\"ts\":1}") == .None
+    assert pong_for("{\"type\":\"ping\",\"ts\":\"x\"}") == .None
+    assert pong_for("not json") == .None
+}

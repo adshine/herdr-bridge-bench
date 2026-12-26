@@ -1,0 +1,166 @@
+/// SQLite persistence over `pkg/bsqlite` (WAL journal).
+namespace bridge
+
+const SCHEMA_PANES: str = "CREATE TABLE IF NOT EXISTS panes(id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, title TEXT NOT NULL, cwd TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'idle', updated_at INTEGER NOT NULL)"
+const SCHEMA_MESSAGES: str = "CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT, pane_id TEXT NOT NULL, role TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL)"
+const SCHEMA_INDEX: str = "CREATE INDEX IF NOT EXISTS messages_by_pane ON messages(pane_id, id)"
+
+@derive(Copy, Eq, Show)
+pub enum StoreError {
+    NotFound,
+    Conflict,
+    Failed,
+}
+
+pub service Store {
+    fn panes() -> Vec<Pane> fails { StoreError };
+    fn create_pane(pane: NewPane, now_ms: i64) -> Pane fails { StoreError };
+    fn rename_pane(id: str, title: str, now_ms: i64) fails { StoreError };
+    fn add_message(pane_id: str, msg: NewMessage, now_ms: i64) -> i64 fails { StoreError };
+    fn messages(pane_id: str, limit: i64) -> Vec<Message> fails { StoreError };
+}
+
+/// Opens (or creates) the database at `path`, switches it to WAL and applies the schema.
+pub fn open_store(path: str) -> bsqlite.Database needs { std.sys.Fs } fails { bsqlite.Error } {
+    let db = bsqlite.Database.open_rw(path)?
+    match (try prepare_store(mut db)) {
+        .Ok(_) => db,
+        .Err(err) => {
+            bsqlite.Database.close(move db)
+            fail err
+        }
+    }
+}
+
+fn prepare_store(mut db: bsqlite.Database) needs { std.sys.Fs } fails { bsqlite.Error } {
+    db.set_busy_timeout(std.time.millis(5_000))
+    let _ = db.exec("PRAGMA journal_mode=WAL")?
+    let _ = db.exec("PRAGMA synchronous=NORMAL")?
+    let _ = db.exec(SCHEMA_PANES)?
+    let _ = db.exec(SCHEMA_MESSAGES)?
+    let _ = db.exec(SCHEMA_INDEX)?
+}
+
+fn text(s: str) -> bsqlite.OwnedVal { bsqlite.OwnedVal.text(s) }
+
+fn text_at(rows: bsqlite.RowSet, row: u64, col: u64) -> str {
+    if rows.cell(row, col) is .Some(v) { v.as_str() ?? "" } else { "" }
+}
+
+fn int_at(rows: bsqlite.RowSet, row: u64, col: u64) -> i64 {
+    if rows.cell(row, col) is .Some(v) { v.as_i64() ?? 0 } else { 0 }
+}
+
+fn store_fault(db: bsqlite.Database, err: bsqlite.Error) -> StoreError {
+    if err != bsqlite.Error.Constraint { return .Failed }
+    if db.last_constraint_kind() is .Some(kind) {
+        if kind == bsqlite.ConstraintKind.PrimaryKey || kind == bsqlite.ConstraintKind.Unique { return .Conflict }
+    }
+    .Failed
+}
+
+fn select_panes(mut db: bsqlite.Database) -> Vec<Pane> needs { std.sys.Fs } fails { StoreError } {
+    let rows = db.query("SELECT id, workspace_id, title, cwd, status, updated_at FROM panes ORDER BY updated_at DESC, rowid DESC") catch {
+        _ => fail .Failed,
+    }
+    let out: Vec<Pane> = Vec.with_capacity(rows.len())
+    for i in 0..rows.len() {
+        out.push(Pane {
+            id: text_at(rows, i, 0),
+            workspace_id: text_at(rows, i, 1),
+            title: text_at(rows, i, 2),
+            cwd: text_at(rows, i, 3),
+            status: text_at(rows, i, 4),
+            updated_at: int_at(rows, i, 5),
+        })
+    }
+    out
+}
+
+fn insert_pane(mut db: bsqlite.Database, pane: NewPane, now_ms: i64) -> Pane needs { std.sys.Fs } fails { StoreError } {
+    let params: Vec<bsqlite.OwnedVal> = [text(pane.id), text(pane.workspace_id), text(pane.title), text(pane.cwd), .Int(now_ms)]
+    let _ = db.exec_params("INSERT INTO panes(id, workspace_id, title, cwd, updated_at) VALUES(?1, ?2, ?3, ?4, ?5)", params.view_of()) catch {
+        err => fail store_fault(db, err),
+    }
+    Pane {
+        id: pane.id.clone(),
+        workspace_id: pane.workspace_id.clone(),
+        title: pane.title.clone(),
+        cwd: pane.cwd.clone(),
+        status: "idle",
+        updated_at: now_ms,
+    }
+}
+
+fn update_title(mut db: bsqlite.Database, id: str, title: str, now_ms: i64) needs { std.sys.Fs } fails { StoreError } {
+    let params: Vec<bsqlite.OwnedVal> = [text(title), .Int(now_ms), text(id)]
+    let changed = db.exec_params("UPDATE panes SET title = ?1, updated_at = ?2 WHERE id = ?3", params.view_of()) catch {
+        _ => fail .Failed,
+    }
+    if changed == 0 { fail .NotFound }
+}
+
+fn insert_message(mut db: bsqlite.Database, pane_id: str, msg: NewMessage, now_ms: i64) -> i64 needs { std.sys.Fs } fails { StoreError } {
+    require_pane(mut db, pane_id)?
+    let params: Vec<bsqlite.OwnedVal> = [text(pane_id), text(msg.role), text(msg.body), .Int(now_ms)]
+    let _ = db.exec_params("INSERT INTO messages(pane_id, role, body, created_at) VALUES(?1, ?2, ?3, ?4)", params.view_of()) catch {
+        _ => fail .Failed,
+    }
+    db.last_insert_rowid()
+}
+
+fn require_pane(mut db: bsqlite.Database, id: str) needs { std.sys.Fs } fails { StoreError } {
+    let key: Vec<bsqlite.OwnedVal> = [text(id)]
+    let found = db.query_params("SELECT 1 FROM panes WHERE id = ?1", key.view_of()) catch { _ => fail .Failed }
+    if found.is_empty() { fail .NotFound }
+}
+
+/// The newest `limit` messages of a pane, oldest first.
+fn select_messages(mut db: bsqlite.Database, pane_id: str, limit: i64) -> Vec<Message> needs { std.sys.Fs } fails { StoreError } {
+    require_pane(mut db, pane_id)?
+    let params: Vec<bsqlite.OwnedVal> = [text(pane_id), .Int(limit)]
+    let rows = db.query_params("SELECT id, pane_id, role, body, created_at FROM messages WHERE pane_id = ?1 ORDER BY id DESC LIMIT ?2", params.view_of()) catch {
+        _ => fail .Failed,
+    }
+    let out: Vec<Message> = Vec.with_capacity(rows.len())
+    for i in 0..rows.len() {
+        out.push(Message {
+            id: int_at(rows, i, 0),
+            pane_id: text_at(rows, i, 1),
+            role: text_at(rows, i, 2),
+            body: text_at(rows, i, 3),
+            created_at: int_at(rows, i, 4),
+        })
+    }
+    out.reverse()
+    out
+}
+
+fn close_store(move db: std.sync.Mutex<bsqlite.Database>) needs { std.sys.Fs } {
+    bsqlite.Database.close(std.sync.Mutex.into_inner(move db))
+}
+
+pub layer Store.Sqlite(move opened: bsqlite.Database): Store needs { std.sys.Fs } {
+    let db: std.sync.Mutex<bsqlite.Database> = std.sync.Mutex.new(move opened)
+    defer close_store(move db)
+
+    fn panes() -> Vec<Pane> fails { StoreError } {
+        db.with({ mut d => select_panes(mut d)? })
+    }
+
+    fn create_pane(pane: NewPane, now_ms: i64) -> Pane fails { StoreError } {
+        db.with({ mut d => insert_pane(mut d, pane, now_ms)? })
+    }
+
+    fn rename_pane(id: str, title: str, now_ms: i64) fails { StoreError } {
+        db.with({ mut d => update_title(mut d, id, title, now_ms)? })
+    }
+
+    fn add_message(pane_id: str, msg: NewMessage, now_ms: i64) -> i64 fails { StoreError } {
+        db.with({ mut d => insert_message(mut d, pane_id, msg, now_ms)? })
+    }
+
+    fn messages(pane_id: str, limit: i64) -> Vec<Message> fails { StoreError } {
+        db.with({ mut d => select_messages(mut d, pane_id, limit)? })
+    }
+}

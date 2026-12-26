@@ -1,0 +1,294 @@
+/// WebSocket fan-out: one task owns every upgraded socket on its own poller. Other tasks reach it
+/// through a channel plus a waker, so no lock is held while sockets are written.
+namespace bridge
+
+const HUB_WAKE: u64 = 0xffff_ffff
+const MAX_CLIENT_MESSAGE: u64 = 65_536
+const READ_CHUNK: u64 = 16_384
+/// A client that falls this many bytes behind is disconnected.
+const MAX_BACKLOG: u64 = 16_777_216
+
+const CLOSE_GOING_AWAY: u16 = 1001
+const CLOSE_PROTOCOL: u16 = 1002
+const CLOSE_TOO_BIG: u16 = 1009
+
+pub linear enum HubEvent {
+    Join { fd: std.os.Fd, early: std.bytes.Bytes },
+    Publish { frame: std.bytes.Bytes },
+}
+
+pub shareable service Hub {
+    /// Hands an upgraded socket (and any bytes read past its handshake) to the hub.
+    fn join(move fd: std.os.Fd, move early: std.bytes.Bytes);
+    /// Sends `json` as one text frame to every connected client.
+    fn publish(json: str);
+}
+
+fn drop_event(move event: HubEvent) needs { std.sys.Net } {
+    match move event {
+        .Join { fd, early: _ } => std.sys.Net.close_quiet(move fd),
+        .Publish { frame: _ } => (),
+    }
+}
+
+fn post(events: std.sync.Channel<HubEvent>, waker: std.sys.Waker, move event: HubEvent) needs { std.sys.Net } {
+    match move events.try_send(move event) {
+        .Ok(_) => waker.wake(),
+        .Err(refused) => match move refused {
+            .Full { item } => drop_event(move item),
+            .Closed { item } => drop_event(move item),
+        },
+    }
+}
+
+fn hold_waker(move waker: std.sys.Waker) -> std.sys.Waker { waker }
+
+fn stop_hub(events: std.sync.Channel<HubEvent>, move waker: std.sys.Waker) {
+    events.close()
+    waker.wake()
+    waker.release()
+}
+
+/// Leaving this layer's scope closes `events`, which ends [[run_hub]].
+pub layer Hub.Live(events: std.sync.Channel<HubEvent>, move hub_waker: std.sys.Waker): Hub needs { std.sys.Net } {
+    let waker: std.sys.Waker = hold_waker(move hub_waker)
+    defer stop_hub(events, move waker)
+
+    fn join(move fd: std.os.Fd, move early: std.bytes.Bytes) {
+        post(events, waker, .Join { fd: move fd, early: move early })
+    }
+
+    fn publish(json: str) {
+        post(events, waker, .Publish { frame: http.ws_encode_frame(true, http.WS_OPCODE_TEXT, json, .None) })
+    }
+}
+
+/// Protocol state of one client. Sockets live in a parallel vector because `Fd` is linear.
+struct Client {
+    rx: std.bytes.Bytes = std.bytes.Bytes.new(),
+    tx: std.bytes.Bytes = std.bytes.Bytes.new(),
+    sent: u64 = 0,
+    /// Payload of a fragmented message still being received, and whether it is text.
+    partial: std.bytes.Bytes = std.bytes.Bytes.new(),
+    in_message: bool = false,
+    partial_text: bool = false,
+    closing: bool = false,
+    want_write: bool = false,
+}
+
+fn Client.backlog(c: Client) -> u64 { c.tx.len() - c.sent }
+
+fn Client.send_text(mut c: Client, json: str) {
+    http.ws_encode_frame_into(mut c.tx, true, http.WS_OPCODE_TEXT, json, .None)
+}
+
+fn Client.send_close(mut c: Client, code: u16) {
+    if c.closing { return }
+    let payload: std.bytes.Bytes = std.bytes.Bytes.new()
+    payload.push_u16_be(code)
+    http.ws_encode_frame_into(mut c.tx, true, http.WS_OPCODE_CLOSE, payload, .None)
+    c.closing = true
+}
+
+fn Client.on_message(mut c: Client, payload: [u8], is_text: bool) {
+    if is_text && pong_for(payload) is .Some(reply) { c.send_text(reply) }
+}
+
+fn Client.on_frame(mut c: Client, frame: http.WsFrame) {
+    // RFC 6455 section 5.1: every client frame must be masked.
+    if !frame.masked { return c.send_close(CLOSE_PROTOCOL) }
+    let op = frame.opcode
+    if op == http.WS_OPCODE_CLOSE {
+        http.ws_encode_frame_into(mut c.tx, true, http.WS_OPCODE_CLOSE, frame.payload, .None)
+        c.closing = true
+    } else if op == http.WS_OPCODE_PING {
+        http.ws_encode_frame_into(mut c.tx, true, http.WS_OPCODE_PONG, frame.payload, .None)
+    } else if op == http.WS_OPCODE_CONTINUATION {
+        if !c.in_message { return c.send_close(CLOSE_PROTOCOL) }
+        if c.partial.len() + frame.payload.len() > MAX_CLIENT_MESSAGE { return c.send_close(CLOSE_TOO_BIG) }
+        c.partial.push_bytes(frame.payload)
+        if frame.fin {
+            let whole = std.mem.replace(mut c.partial, std.bytes.Bytes.new())
+            c.in_message = false
+            c.on_message(whole, c.partial_text)
+        }
+    } else if op == http.WS_OPCODE_TEXT || op == http.WS_OPCODE_BINARY {
+        if c.in_message { return c.send_close(CLOSE_PROTOCOL) }
+        let is_text = op == http.WS_OPCODE_TEXT
+        if frame.fin { return c.on_message(frame.payload, is_text) }
+        c.partial.push_bytes(frame.payload)
+        c.in_message = true
+        c.partial_text = is_text
+    }
+}
+
+/// Decodes every complete frame in `rx`, queueing replies on `tx`.
+fn Client.on_bytes(mut c: Client) {
+    while !c.closing {
+        match http.ws_decode_frame(c.rx, MAX_CLIENT_MESSAGE) {
+            .Incomplete => break,
+            .Frame { frame, consumed } => {
+                c.rx.consume(consumed)
+                c.on_frame(frame)
+            }
+            .TooLarge { .. } => c.send_close(CLOSE_TOO_BIG),
+            .Malformed => c.send_close(CLOSE_PROTOCOL),
+        }
+    }
+}
+
+linear struct Clients {
+    fds: Vec<Option<std.os.Fd>>,
+    states: Vec<Client>,
+    free: Vec<u64>,
+}
+
+fn Clients.new() -> Clients { Clients { fds: Vec.new_linear<Option<std.os.Fd>>(), states: [], free: [] } }
+
+fn Clients.is_open(cs: Clients, slot: u64) -> bool { slot < cs.states.len() && cs.fds[slot] is .Some(_) }
+
+fn Clients.drop_slot(mut cs: Clients, mut poller: std.sys.Poller, slot: u64) needs { std.sys.Net, std.sys.Poll } {
+    let taken = std.mem.replace<Option<std.os.Fd>>(mut cs.fds[slot], .None)
+    if move taken is .Some(fd) {
+        std.sys.Poll.deregister_fd(mut poller, fd.borrow()) ?? ()
+        std.sys.Net.close_quiet(move fd)
+        cs.states[slot] = Client {}
+        cs.free.push(slot)
+    }
+}
+
+fn Clients.add(mut cs: Clients, mut poller: std.sys.Poller, move fd: std.os.Fd, move early: std.bytes.Bytes) needs { std.sys.Net, std.sys.Poll } {
+    let slot = cs.free.pop() ?? cs.states.len()
+    let ready = try {
+        std.sys.Net.set_nonblocking(fd, true)?
+        std.sys.Poll.register_fd(mut poller, fd.borrow(), std.sys.Token { raw: slot }, std.sys.Interest.of(.Readable))?
+    }
+    if slot == cs.states.len() {
+        cs.fds.push_linear(.Some(move fd))
+        cs.states.push(Client { rx: move early })
+    } else {
+        let old = std.mem.replace<Option<std.os.Fd>>(mut cs.fds[slot], .Some(move fd))
+        if move old is .Some(stale) { std.sys.Net.close_quiet(move stale) }
+        cs.states[slot] = Client { rx: move early }
+    }
+    if ready is .Err(_) { return cs.drop_slot(mut poller, slot) }
+    cs.states[slot].on_bytes()
+    cs.flush(mut poller, slot)
+}
+
+/// Writes what the socket accepts now and watches for writability while bytes remain.
+fn Clients.flush(mut cs: Clients, mut poller: std.sys.Poller, slot: u64) needs { std.sys.Net, std.sys.Poll } {
+    let broken = false
+    if cs.fds[slot] is .Some(fd) {
+        while cs.states[slot].backlog() > 0 {
+            let n = std.sys.Net.send_from(fd, cs.states[slot].tx, cs.states[slot].sent) catch {
+                err => {
+                    broken = err.kind != std.sys.IoKind.WouldBlock
+                    break
+                }
+            }
+            if n == 0 { break }
+            cs.states[slot].sent += n
+        }
+        let pending = cs.states[slot].backlog() > 0
+        if !pending {
+            cs.states[slot].tx.clear()
+            cs.states[slot].sent = 0
+        }
+        if !broken && pending != cs.states[slot].want_write {
+            let interest = std.sys.Interest.of(.Readable)
+            if pending { interest = interest.with(.Writable) }
+            broken = (try std.sys.Poll.modify_fd(mut poller, fd.borrow(), std.sys.Token { raw: slot }, interest)) is .Err(_)
+            cs.states[slot].want_write = pending
+        }
+        broken = broken || (cs.states[slot].closing && !pending)
+    }
+    if broken { cs.drop_slot(mut poller, slot) }
+}
+
+fn Clients.on_ready(mut cs: Clients, mut poller: std.sys.Poller, slot: u64) needs { std.sys.Net, std.sys.Poll } {
+    let gone = false
+    if cs.fds[slot] is .Some(fd) {
+        let got = try std.sys.Net.recv_upto(fd, mut cs.states[slot].rx, READ_CHUNK)
+        gone = match got {
+            .Ok(n) => n == 0,
+            .Err(err) => err.kind != std.sys.IoKind.WouldBlock,
+        }
+    }
+    if gone { return cs.drop_slot(mut poller, slot) }
+    cs.states[slot].on_bytes()
+    cs.flush(mut poller, slot)
+}
+
+/// Queues already encoded frames on every client, then flushes each once.
+fn Clients.fan_out(mut cs: Clients, mut poller: std.sys.Poller, frames: [u8]) needs { std.sys.Net, std.sys.Poll } {
+    if frames.len() == 0 { return }
+    for slot in 0..cs.states.len() {
+        if !cs.is_open(slot) || cs.states[slot].closing { continue }
+        if cs.states[slot].backlog() + frames.len() > MAX_BACKLOG {
+            cs.drop_slot(mut poller, slot)
+            continue
+        }
+        cs.states[slot].tx.push_bytes(frames)
+        cs.flush(mut poller, slot)
+    }
+}
+
+fn Clients.close_all(move cs: Clients, mut poller: std.sys.Poller) needs { std.sys.Net, std.sys.Poll } {
+    for slot in 0..cs.states.len() {
+        if !cs.is_open(slot) { continue }
+        cs.states[slot].send_close(CLOSE_GOING_AWAY)
+        cs.flush(mut poller, slot)
+        cs.drop_slot(mut poller, slot)
+    }
+    let Clients { fds, states: _, free: _ } = move cs
+    Vec.drain_with<Option<std.os.Fd>>(move fds) { move left =>
+        if move left is .Some(fd) { std.sys.Net.close_quiet(move fd) }
+    }
+}
+
+/// Runs until `events` closes. Sends one waker for its poller through `ready` before serving.
+pub fn run_hub(events: std.sync.Channel<HubEvent>, ready: std.sync.Channel<std.sys.Waker>) needs { std.sys.Net, std.sys.Poll } fails { std.sys.IoError } {
+    defer ready.close()
+    let poller = std.sys.Poll.open()?
+    defer std.sys.Poll.close(mut poller) ?? ()
+    match move ready.send(poller.waker(std.sys.Token { raw: HUB_WAKE })?) {
+        .Ok(_) => (),
+        .Err(refused) => match move refused {
+            .Full { item } => item.release(),
+            .Closed { item } => item.release(),
+        },
+    }
+    let clients = Clients.new()
+    defer Clients.close_all(move clients, mut poller)
+    let ready_events: Vec<std.sys.PollEvent> = Vec.with_capacity(std.sys.POLL_BATCH)
+    let batch: std.bytes.Bytes = std.bytes.Bytes.new()
+    let open = true
+    while open {
+        ready_events.clear()
+        let _ = std.sys.Poll.wait(mut poller, mut ready_events, .None)?
+        for i in 0..ready_events.len() {
+            let slot = ready_events[i].token.raw
+            if slot != HUB_WAKE && clients.is_open(slot) { clients.on_ready(mut poller, slot) }
+        }
+        loop {
+            match move events.try_recv() {
+                .Ok(event) => match move event {
+                    .Publish { frame } => batch.push_bytes(frame),
+                    .Join { fd, early } => {
+                        // Events published before a client joined are not for that client.
+                        clients.fan_out(mut poller, batch)
+                        batch.clear()
+                        clients.add(mut poller, move fd, move early)
+                    }
+                },
+                .Err(why) => {
+                    open = why is .Empty
+                    break
+                }
+            }
+        }
+        clients.fan_out(mut poller, batch)
+        batch.clear()
+    }
+}

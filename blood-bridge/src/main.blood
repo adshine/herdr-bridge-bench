@@ -1,0 +1,100 @@
+/// Entry point: command line, wiring and graceful shutdown.
+namespace bridge
+
+@derive(cli.Command)
+struct Cli {
+    @cli.Command(long: "port", help: "HTTP listen port") port: u16 = 18790,
+    @cli.Command(long: "db", help: "path to the SQLite database") db: str = "./bridge.sqlite",
+    @cli.Command(long: "token", help: "bearer token") token: str = "bench-secret-token",
+}
+
+struct ServeError { why: str }
+
+fn io_fault(err: std.sys.IoError) -> ServeError { ServeError { why: "${err.path}: ${err.kind.message()}" } }
+
+/// Binds the port and serves until SIGINT or SIGTERM, then drains open requests.
+fn listen(port: u16, signals: std.sys.SignalWatcher) needs {
+    http.Exchange, http.Ticker, http.SseHub, http.WorkerLane, http.PipeLane,
+    std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Signals, std.sys.Stdio
+} fails { ServeError } {
+    try {
+        let (server, handle) = http.BoundServer.bind(http.ServerConfig { port, drain_ms: 2_000 })?
+        defer handle.release()
+        std.sys.Stdio.eprintln("blood-bridge listening on http://127.0.0.1:${server.port()}")
+        server.run_on_signals(signals)?
+    } catch {
+        std.sys.IoError { path, kind } => fail io_fault(std.sys.IoError { path, kind }),
+        _ => fail ServeError { why: "route table conflict" },
+    }
+}
+
+/// Wires three kinds of task: the HTTP reactor (this one), the WebSocket hub and the exec workers.
+fn serve(args: Cli, signals: std.sys.SignalWatcher) needs { Store, std.sys.Host, std.tasks.Tasks } fails { ServeError } {
+    let events = std.sync.Channel.unbounded<HubEvent>()
+    defer events.close_drain({ move event => drop_event(move event) })
+    let ready = std.sync.Channel.new<std.sys.Waker>(1)
+    defer ready.close_drain({ move waker => waker.release() })
+    let pool = http.WorkerPool.new(http.WorkerConfig { workers: 4 }) catch {
+        _ => fail ServeError { why: "not enough threads for the exec workers" },
+    }
+    defer pool.release()
+    let exec_ids = std.sync.Shared.new_atomic<u64>(1)
+    defer std.sync.Shared.release_atomic(move exec_ids)
+    let started = std.sys.Clock.now()
+
+    scope {
+        let hub = fork { run_hub(events, ready)? }
+        let served: Result<(), ServeError> = try {
+            let waker = ready.recv() catch { _ => fail ServeError { why: "websocket hub did not start" } }
+            provide { Hub.Live(events, move waker), ExecWorker(exec_ids), http.SseHub.None } {
+                // The workers borrow the layers above, so their scope sits inside them.
+                scope {
+                    let workers = fork { pool.run() }
+                    let ran: Result<(), ServeError> = provide {
+                        http.WorkerLane.FromPool(pool), http.PipeLane.None, http.Ticker.None, BridgeApi(args.token, started)
+                    } {
+                        defer pool.close()
+                        try listen(args.port, signals)
+                    }
+                    workers.join_ok()
+                    if ran is .Err(err) { fail err.clone() }
+                }
+            }
+        }
+        if hub.join() is .Err(err) { fail io_fault(err) }
+        if served is .Err(err) { fail err.clone() }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let args = cli.try_parse_env_as<Cli>("blood-bridge", "0.1.0") catch {
+            usage => return cli.report(move usage),
+        }
+        std.sys.Process.ignore_sigpipe()
+        let signals = std.sys.Signals.open([.Int, .Term]) catch {
+            err => {
+                std.sys.Stdio.eprintln("error: signals: ${err.kind.message()}")
+                return 1
+            }
+        }
+        defer signals.close() ?? ()
+        let db = open_store(args.db) catch {
+            err => {
+                std.sys.Stdio.eprintln("error: cannot open ${args.db}: ${bsqlite.error_text(err)}")
+                return 1
+            }
+        }
+        provide { Store.Sqlite(move db) } {
+            try {
+                serve(args, signals)?
+                0
+            } catch {
+                ServeError { why } => {
+                    std.sys.Stdio.eprintln("error: $why")
+                    1
+                }
+            }
+        }
+    }
+}

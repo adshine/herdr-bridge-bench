@@ -1,0 +1,36 @@
+namespace bridge
+
+fn client_frame(fin: bool, op: u8, payload: str) -> std.bytes.Bytes {
+    http.ws_encode_frame(fin, op, payload, .Some([1, 2, 3, 4]))
+}
+
+fn sent_frame(c: Client) -> http.WsFrame fails { std.NotFound } {
+    match http.ws_decode_frame(c.tx, MAX_CLIENT_MESSAGE) {
+        .Frame { frame, .. } => frame,
+        _ => fail std.NotFound {},
+    }
+}
+
+test "a ping split across reads and fragments gets one pong" {
+    let c = Client {}
+    let wire = client_frame(false, http.WS_OPCODE_TEXT, "{\"type\":\"ping\",")
+    wire.push_bytes(client_frame(true, http.WS_OPCODE_CONTINUATION, "\"ts\":42}"))
+    for i in 0..wire.len() {
+        c.rx.push_byte(wire.view_of()[i])
+        c.on_bytes()
+    }
+    assert std.text.from_utf8_lossy(sent_frame(c)?.payload) == "{\"type\":\"pong\",\"ts\":42}"
+    assert !c.closing && c.rx.len() == 0
+}
+
+test "protocol errors queue a close frame" {
+    let unmasked = Client {}
+    unmasked.rx.push_bytes(http.ws_encode_frame(true, http.WS_OPCODE_TEXT, "x", .None))
+    unmasked.on_bytes()
+    assert unmasked.closing && sent_frame(unmasked)?.payload.view_of() == [3u8, 234u8]
+
+    let stray = Client {}
+    stray.rx.push_bytes(client_frame(true, http.WS_OPCODE_CONTINUATION, "x"))
+    stray.on_bytes()
+    assert stray.closing
+}

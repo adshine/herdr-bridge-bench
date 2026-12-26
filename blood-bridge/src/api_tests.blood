@@ -1,0 +1,39 @@
+namespace bridge
+
+layer Hub.Quiet: Hub needs { std.sys.Net } {
+    fn join(move fd: std.os.Fd, move early: std.bytes.Bytes) { std.sys.Net.close_quiet(move fd) }
+    fn publish(_json: str) {}
+}
+
+fn authed(move req: http.TestReq) -> http.TestReq { req.header("Authorization", "Bearer secret") }
+
+test "routes check the token, persist and report errors" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed, std.sys.Net.Live, Hub.Quiet } {
+        let db = open_store("/t/api.sqlite")?
+        provide { Store.Sqlite(move db), BridgeApi("secret", 0) } {
+            let srv = http.TestServer.new()?
+            assert srv.get("/health").status == 200
+            assert srv.get("/v1/panes").status == 401
+            let made = srv.call(authed(http.TestReq.post("/v1/panes").body_text("{\"id\":\"a\",\"workspace_id\":\"w1\",\"title\":\"t\",\"cwd\":\"/\"}")))
+            assert made.status == 201
+            assert made.body_text()?.starts_with("{\"ok\":true,\"pane\":{\"id\":\"a\"")
+            assert srv.call(authed(http.TestReq.post("/v1/panes/a/rename").body_text("{\"title\":\"n\"}"))).body_text()? == "{\"ok\":true,\"paneId\":\"a\",\"title\":\"n\"}"
+            assert srv.call(authed(http.TestReq.post("/v1/panes/zz/rename").body_text("{\"title\":\"n\"}"))).status == 404
+            assert srv.call(authed(http.TestReq.post("/v1/panes/a/messages").body_text("{\"role\":\"user\",\"body\":\"hi\"}"))).body_text()? == "{\"ok\":true,\"messageId\":1}"
+            assert srv.call(authed(http.TestReq.post("/v1/panes/a/messages").body_text("{\"role\":\"x\",\"body\":\"hi\"}"))).status == 400
+            assert srv.call(authed(http.TestReq.get("/v1/panes/a/messages?limit=x"))).status == 400
+            assert srv.call(authed(http.TestReq.post("/v1/panes").body_text("{\"id\":\"b 1/é\",\"title\":\"t\",\"cwd\":\"/\"}"))).status == 201
+            assert srv.call(authed(http.TestReq.get("/v1/panes/b%201%2F%C3%A9/messages"))).status == 200
+            assert srv.get("/ws?token=nope").status == 401
+        }
+    }
+}
+
+test "exec accepts only bounded echo and seq" {
+    assert allowed_program(ExecRequest { cmd: "seq", args: ["1", "200"] })? == "/usr/bin/seq"
+    assert allowed_program(ExecRequest { cmd: "echo", args: ["hi"] })? == "/bin/echo"
+    assert (try allowed_program(ExecRequest { cmd: "sh", args: [] })) is .Err(_)
+    assert (try allowed_program(ExecRequest { cmd: "seq", args: ["1", "20000"] })) is .Err(_)
+    assert (try allowed_program(ExecRequest { cmd: "seq", args: ["1", "0", "5"] })) is .Err(_)
+    assert (try allowed_program(ExecRequest { cmd: "seq", args: ["--help"] })) is .Err(_)
+}

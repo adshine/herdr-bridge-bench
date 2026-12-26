@@ -1,0 +1,101 @@
+/// `/v1/exec`: runs an allowlisted program and streams its output lines as events.
+namespace bridge
+
+const EXEC_TIMEOUT_NS: u64 = 10_000_000_000
+const MAX_ECHO_BYTES: u64 = 8_192
+const MAX_SEQ_LINES: i64 = 10_000
+const MAX_SEQ_VALUE: i64 = 1_000_000
+
+@derive(Eq, Show)
+pub enum ExecError {
+    Refused { why: str },
+    TimedOut,
+    Failed,
+}
+
+@derive(Copy, Eq, Show)
+pub struct ExecSummary { pub lines: u64 = 0, pub bytes: u64 = 0 }
+
+/// The absolute program path for an allowed request. No shell is involved, so arguments are
+/// never interpreted.
+pub fn allowed_program(req: ExecRequest) -> str fails { ExecError } {
+    if req.cmd == "echo" {
+        let total: u64 = 0
+        for arg in req.args {
+            if arg.contains("\0") { fail .Refused("arguments must not contain NUL") }
+            total += arg.len() + 1
+        }
+        if total > MAX_ECHO_BYTES { fail .Refused("echo is limited to $MAX_ECHO_BYTES bytes") }
+        return "/bin/echo"
+    }
+    if req.cmd == "seq" {
+        check_seq(req.args)?
+        return "/usr/bin/seq"
+    }
+    fail .Refused("command not allowed (use echo or seq)")
+}
+
+fn check_seq(args: Vec<str>) fails { ExecError } {
+    if args.len() == 0 || args.len() > 3 { fail .Refused("seq takes 1 to 3 arguments") }
+    let nums: Vec<i64> = []
+    for arg in args {
+        let n = std.text.parse_i64(arg) catch { _ => fail .Refused("seq takes whole numbers") }
+        if n > MAX_SEQ_VALUE || n < -MAX_SEQ_VALUE { fail .Refused("seq takes whole numbers up to $MAX_SEQ_VALUE") }
+        nums.push(n)
+    }
+    let last = nums[nums.len() - 1]
+    let first: i64 = if nums.len() > 1 { nums[0] } else { 1 }
+    let step: i64 = if nums.len() == 3 { nums[1] } else { 1 }
+    if step == 0 { fail .Refused("seq step must not be 0") }
+    if (last - first).abs() / step.abs() + 1 > MAX_SEQ_LINES { fail .Refused("seq is limited to $MAX_SEQ_LINES lines") }
+}
+
+/// Runs `req`, publishing one `exec_chunk` event per output line while the program is running.
+pub fn run_exec(req: ExecRequest, exec_id: u64) -> ExecSummary needs { Hub, std.sys.Process } fails { ExecError } {
+    let cmd = std.sys.command(allowed_program(req)?)
+    for arg in req.args { std.sys.arg(mut cmd, arg) }
+    cmd.env = .Some([])
+    std.sys.timeout(mut cmd, EXEC_TIMEOUT_NS)
+    let options = std.sys.SpawnOptions { stdin: .Null, stdout: .Capture, stderr: .Null, own_group: true, reset_sigpipe: true }
+    let child = std.sys.spawn_io(cmd, options) catch { _ => fail .Failed }
+    match (try stream_lines(mut child, exec_id)) {
+        .Err(err) => {
+            child.abort()
+            fail exec_fault(err)
+        }
+        .Ok(summary) => {
+            let exit = child.close_exit() catch { err => fail exec_fault(err) }
+            if !(exit is .Code(0)) { fail .Failed }
+            summary
+        }
+    }
+}
+
+fn exec_fault(err: std.sys.IoError) -> ExecError {
+    if err.kind is .TimedOut { .TimedOut } else { .Failed }
+}
+
+fn stream_lines(mut child: std.sys.IoChild, exec_id: u64) -> ExecSummary needs { Hub } fails { std.sys.IoError } {
+    let sum = ExecSummary {}
+    let pending: std.bytes.Bytes = std.bytes.Bytes.new()
+    loop {
+        let got = child.read_stdout_some(mut pending)?
+        if got == 0 { break }
+        sum.bytes += got
+        let from: u64 = 0
+        for at in 0..pending.len() {
+            if pending.view_of()[at] == '\n' {
+                publish_line(exec_id, mut sum, pending.view_range(from, at))
+                from = at + 1
+            }
+        }
+        pending.consume(from)
+    }
+    if pending.len() > 0 { publish_line(exec_id, mut sum, pending) }
+    sum
+}
+
+fn publish_line(exec_id: u64, mut sum: ExecSummary, line: [u8]) needs { Hub } {
+    Hub.publish(std.json.encode(ExecChunk { execId: exec_id, seq: sum.lines, line: std.text.from_utf8_lossy(line) }))
+    sum.lines += 1
+}

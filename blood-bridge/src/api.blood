@@ -1,0 +1,172 @@
+/// REST routes and the WebSocket upgrade, over `pkg/http`'s `Exchange` server.
+namespace bridge
+
+const HEALTH: u32 = 0
+const PANES: u32 = 1
+const CREATE_PANE: u32 = 2
+const RENAME_PANE: u32 = 3
+const ADD_MESSAGE: u32 = 4
+const LIST_MESSAGES: u32 = 5
+const EXEC: u32 = 6
+const SOCKET: u32 = 7
+
+const DEFAULT_LIMIT: i64 = 50
+const MAX_LIMIT: i64 = 1_000
+
+fn problem(status: u16, why: str) -> http.Response { http.Response.json(status, ErrorReply { error: why.clone() }) }
+
+fn same_token(given: str, want: str) -> bool { std.crypto.ct_eq(given, want) }
+
+fn now_ms() -> i64 needs { std.sys.Clock } { std.time.wall_ns() / 1_000_000 }
+
+fn body_of<T: std.Json>(req: http.Request) -> T fails { http.Answered } {
+    std.json.decode_bytes<T>(req.body_bytes()) catch {
+        std.json.Bad { .. } => fail http.Answered { answer: problem(400, "invalid JSON body") },
+    }
+}
+
+fn message_limit(req: http.Request) -> i64 fails { http.Answered } {
+    let query = std.bytes.to_str(req.query()) ?? ""
+    let bad = http.Answered { answer: problem(400, "limit must be a whole number") }
+    let raw = std.url.query_param(query, "limit") catch {
+        std.NotFound {} => return DEFAULT_LIMIT,
+        std.Malformed { .. } => fail bad,
+    }
+    let n = std.text.parse_i64(raw) ?? -1
+    if n < 0 { fail bad }
+    if n > MAX_LIMIT { MAX_LIMIT } else { n }
+}
+
+fn create_pane(req: http.Request) -> http.Response needs { Store, Hub, std.sys.Clock } fails { http.Answered, StoreError } {
+    let new = body_of<NewPane>(req)?
+    if new.id.trim().is_empty() { return problem(400, "id must not be empty") }
+    let pane = Store.create_pane(new, now_ms())?
+    Hub.publish(std.json.encode(PaneCreated { pane: pane.clone() }))
+    http.Response.json(201, PaneReply { pane })
+}
+
+fn rename_pane(req: http.Request, id: str) -> http.Response needs { Store, Hub, std.sys.Clock } fails { http.Answered, StoreError } {
+    let title = body_of<Rename>(req)?.title
+    let at = now_ms()
+    Store.rename_pane(id, title, at)?
+    Hub.publish(std.json.encode(PaneRenamed { paneId: id.clone(), title: title.clone(), updatedAt: at }))
+    http.Response.json(200, RenameReply { paneId: id.clone(), title })
+}
+
+fn add_message(req: http.Request, id: str) -> http.Response needs { Store, Hub, std.sys.Clock } fails { http.Answered, StoreError } {
+    let new = body_of<NewMessage>(req)?
+    if new.role != "user" && new.role != "agent" { return problem(400, "role must be user or agent") }
+    let at = now_ms()
+    let row = Store.add_message(id, new, at)?
+    let message = Message { id: row, pane_id: id.clone(), role: new.role, body: new.body, created_at: at }
+    Hub.publish(std.json.encode(PaneMessage { paneId: id.clone(), message }))
+    http.Response.json(201, MessageReply { messageId: row })
+}
+
+/// The `{id}` path segment, percent-decoded (`Request.param` returns it as sent).
+fn pane_id(req: http.Request) -> str fails { http.Answered } {
+    let id: str = ""
+    std.url.decode_component(req.param(0) ?? "", mut id) catch {
+        std.Malformed { .. } => fail http.Answered { answer: problem(400, "bad pane id") },
+    }
+    id
+}
+
+fn header_has(req: http.Request, name: str, token: str) -> bool {
+    let value = req.header(name) ?? ""
+    for part in value.split(",") {
+        if part.trim().eq_ignore_ascii_case(token) { return true }
+    }
+    false
+}
+
+/// Answers `101` for a valid RFC 6455 handshake that carries the right `?token=`.
+fn upgrade(req: http.Request, token: str) -> http.Outcome {
+    let query = std.bytes.to_str(req.query()) ?? ""
+    let given = std.url.query_param(query, "token") ?? ""
+    if !same_token(given, token) { return .Reply(problem(401, "unauthorized")) }
+    if !header_has(req, "upgrade", "websocket") || !header_has(req, "connection", "upgrade") {
+        return .Reply(problem(426, "expected a WebSocket upgrade").with_header("Upgrade", "websocket"))
+    }
+    if (req.header("sec-websocket-version") ?? "") != "13" {
+        return .Reply(problem(426, "unsupported WebSocket version").with_header("Sec-WebSocket-Version", "13"))
+    }
+    let accept = http.websocket_accept_key(req.header("sec-websocket-key") ?? "")
+    if accept.is_empty() { return .Reply(problem(400, "bad Sec-WebSocket-Key")) }
+    let head = try {
+        http.ResponseHead.new(101)
+            .with_header("Upgrade", "websocket")?
+            .with_header("Connection", "Upgrade")?
+            .with_header("Sec-WebSocket-Accept", accept)?
+    } catch {
+        err => return .Reply(problem(500, "upgrade headers: $err")),
+    }
+    .Upgrade { head }
+}
+
+pub layer BridgeApi(token: str, started_ns: u64): http.Exchange needs { Store, Hub, std.sys.Clock } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        // Pane ids are caller-chosen, so `%2F` must be allowed inside `{id}` (refused by default).
+        let by_id = http.RoutePolicy { encoding: .Encoded }
+        b.add(.Get, "/health", HEALTH)?
+        b.add(.Get, "/v1/panes", PANES)?
+        b.add(.Post, "/v1/panes", CREATE_PANE)?
+        b.add(.Post, "/v1/panes/{id}/rename", RENAME_PANE, by_id)?
+        b.add(.Post, "/v1/panes/{id}/messages", ADD_MESSAGE, by_id)?
+        b.add(.Get, "/v1/panes/{id}/messages", LIST_MESSAGES, by_id)?
+        b.add_with_plan(.Post, "/v1/exec", EXEC, .Worker {})?
+        b.add(.Get, "/ws", SOCKET, http.RoutePolicy { route_kind: .Upgrade })?
+    }
+
+    /// Refuses `/v1/*` without the bearer token before any body is buffered.
+    fn check_head(_meta: http.RequestMeta, req: http.Request) -> http.ExchangeHeadVerdict {
+        if !req.path().starts_with("/v1/") || same_token(req.bearer() ?? "", token) { return .Proceed }
+        .Reply(problem(401, "unauthorized").with_header("WWW-Authenticate", "Bearer"))
+    }
+
+    fn handle(_meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        if req.match_status == 405 { return .Reply(problem(405, "method not allowed")) }
+        let reply = try {
+            match req.route_id() {
+                HEALTH => http.Response.json(200, Health { uptime_ms: (std.sys.Clock.now() - started_ns) / 1_000_000 }),
+                PANES => http.Response.json(200, PanesReply { panes: Store.panes()? }),
+                CREATE_PANE => create_pane(req)?,
+                RENAME_PANE => rename_pane(req, pane_id(req)?)?,
+                ADD_MESSAGE => add_message(req, pane_id(req)?)?,
+                LIST_MESSAGES => http.Response.json(200, MessagesReply { messages: Store.messages(pane_id(req)?, message_limit(req)?)? }),
+                SOCKET => return upgrade(req, token),
+                _ => problem(404, "no such route"),
+            }
+        } catch {
+            http.Answered { answer } => answer,
+            StoreError.NotFound => problem(404, "pane not found"),
+            StoreError.Conflict => problem(409, "pane already exists"),
+            StoreError.Failed => problem(500, "internal error"),
+        }
+        .Reply(reply)
+    }
+
+    fn on_upgrade(_meta: http.RequestMeta, _flight: http.FlightId, move detached: http.DetachedConn) -> Option<http.DetachedConn> {
+        let (fd, early) = http.DetachedConn.into_fd(move detached)
+        Hub.join(move fd, move early)
+        .None
+    }
+}
+
+/// Runs `/v1/exec` on the worker pool so a slow program never stalls the reactor.
+pub layer ExecWorker(next_id: std.sync.Shared<std.sync.Atomic<u64>>): http.WorkerHandler needs { Hub, std.sys.Process } {
+    fn handle(_meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        let reply = try {
+            let ask = body_of<ExecRequest>(req)?
+            let id = next_id.with({ n => n.fetch_add(1, .Relaxed) })
+            let sum = run_exec(ask, id)?
+            http.Response.json(200, ExecReply { lines: sum.lines, bytes: sum.bytes })
+        } catch {
+            http.Answered { answer } => answer,
+            ExecError.Refused { why } => problem(400, why),
+            ExecError.TimedOut => problem(504, "command timed out"),
+            ExecError.Failed => problem(500, "internal error"),
+        }
+        .Reply(reply)
+    }
+}

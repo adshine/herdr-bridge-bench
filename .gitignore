@@ -1,0 +1,21 @@
+# Build output
+target/
+blood-bridge/build/
+.blood/
+node_modules/
+*.o
+*.dylib
+*.so
+*.exe
+
+# Databases and logs
+*.sqlite*
+*.db*
+*.log
+
+# Local only
+.DS_Store
+.env*
+video/
+bench/.sources.sha
+bench/TWEET-THREAD.md

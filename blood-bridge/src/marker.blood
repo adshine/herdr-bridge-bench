@@ -1,0 +1,9 @@
+/// Benchmark marker for the incremental-check harness.
+namespace bridge
+
+/// BENCH_MARKER: the harness edits the number below and times `blood check`.
+pub fn bench_marker() -> i64 { 1 }
+
+test "bench marker is a pure positive constant" {
+    assert bench_marker() > 0
+}

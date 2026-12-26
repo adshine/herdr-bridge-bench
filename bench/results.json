@@ -1,0 +1,4583 @@
+{
+  "hardware": {
+    "chip": "Apple M1 Pro",
+    "cores": 10,
+    "ramGB": 16,
+    "macOS": "27.3 (26C62)",
+    "node": "v22.22.0",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "blood": "blood 0.0.23 (#d1b78d0b, store vintage #ce5d0f30)"
+  },
+  "config": {
+    "passes": 15,
+    "cold": 10,
+    "clean": 3,
+    "check": 5,
+    "READS": 2000,
+    "WRITES": 500,
+    "CONCURRENCY": 16,
+    "SUBSCRIBERS": 60,
+    "PINGS": 500,
+    "EXECS": 20,
+    "PANES": 50,
+    "WARMUP": 500
+  },
+  "engines": {
+    "rust": {
+      "cleanBuildS": {
+        "median": 45.77152779200001,
+        "min": 33.474747667,
+        "max": 55.31286833299999,
+        "runs": [
+          33.474747667,
+          55.31286833299999,
+          45.77152779200001
+        ]
+      },
+      "sizeBytes": {
+        "total": 3828048
+      },
+      "oneLineCheckMs": {
+        "median": 319.23649999999907,
+        "min": 291.6881659999999,
+        "max": 1013.1928750000006,
+        "runs": [
+          1013.1928750000006,
+          319.23649999999907,
+          443.1839589999945,
+          319.1938750000045,
+          291.6881659999999
+        ]
+      },
+      "linesOfCode": 813,
+      "smoke": {
+        "passed": 42,
+        "total": 42,
+        "checks": [
+          {
+            "name": "GET /health without a token is 200",
+            "pass": true
+          },
+          {
+            "name": "401 GET /v1/panes with no token",
+            "pass": true
+          },
+          {
+            "name": "401 GET /v1/panes with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes with no token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes/a/rename with no token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes/a/rename with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes/a/messages with no token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes/a/messages with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 GET /v1/panes/a/messages with no token",
+            "pass": true
+          },
+          {
+            "name": "401 GET /v1/panes/a/messages with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/exec with no token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/exec with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 /ws with no token",
+            "pass": true
+          },
+          {
+            "name": "401 /ws with a wrong token",
+            "pass": true
+          },
+          {
+            "name": "POST /v1/panes is 201",
+            "pass": true
+          },
+          {
+            "name": "pane text round trips, status idle",
+            "pass": true
+          },
+          {
+            "name": "POST /v1/panes again (duplicate) is 409",
+            "pass": true
+          },
+          {
+            "name": "POST second pane is 201",
+            "pass": true
+          },
+          {
+            "name": "POST rename is 200",
+            "pass": true
+          },
+          {
+            "name": "rename answers paneId and title",
+            "pass": true
+          },
+          {
+            "name": "POST rename of a missing pane is 404",
+            "pass": true
+          },
+          {
+            "name": "GET /v1/panes is 200",
+            "pass": true
+          },
+          {
+            "name": "panes are newest first",
+            "pass": true
+          },
+          {
+            "name": "60 messages get rising ids",
+            "pass": true
+          },
+          {
+            "name": "POST message is 201",
+            "pass": true
+          },
+          {
+            "name": "POST message to a missing pane is 404",
+            "pass": true
+          },
+          {
+            "name": "GET messages is 200",
+            "pass": true
+          },
+          {
+            "name": "default limit is 50, newest kept",
+            "pass": true
+          },
+          {
+            "name": "GET messages?limit=5 is 200",
+            "pass": true
+          },
+          {
+            "name": "limit=5 gives the latest five",
+            "pass": true
+          },
+          {
+            "name": "POST /v1/exec seq 1 200 is 200",
+            "pass": true
+          },
+          {
+            "name": "exec reports 200 lines, 692 bytes",
+            "pass": true
+          },
+          {
+            "name": "exec refuses other programs",
+            "pass": true
+          },
+          {
+            "name": "all 60 clients got 264 events in the same order",
+            "pass": true
+          },
+          {
+            "name": "exec lines arrive in order",
+            "pass": true
+          },
+          {
+            "name": "ping gets a matching pong",
+            "pass": true
+          },
+          {
+            "name": "SIGTERM exits with 0",
+            "pass": true
+          },
+          {
+            "name": "same data after a restart",
+            "pass": true
+          },
+          {
+            "name": "same data after kill -9",
+            "pass": true
+          },
+          {
+            "name": "the file is in WAL mode",
+            "pass": true
+          },
+          {
+            "name": "sqlite3 integrity_check is ok",
+            "pass": true
+          }
+        ],
+        "shapes": {
+          "GET /health without a token": {
+            "engine": "string",
+            "ok": "boolean",
+            "uptime_ms": "number"
+          },
+          "POST /v1/panes": {
+            "ok": "boolean",
+            "pane": {
+              "cwd": "string",
+              "id": "string",
+              "status": "string",
+              "title": "string",
+              "updated_at": "number",
+              "workspace_id": "string"
+            }
+          },
+          "POST /v1/panes again (duplicate)": {
+            "error": "string",
+            "ok": "boolean"
+          },
+          "POST second pane": {
+            "ok": "boolean",
+            "pane": {
+              "cwd": "string",
+              "id": "string",
+              "status": "string",
+              "title": "string",
+              "updated_at": "number",
+              "workspace_id": "string"
+            }
+          },
+          "POST rename": {
+            "ok": "boolean",
+            "paneId": "string",
+            "title": "string"
+          },
+          "POST rename of a missing pane": {
+            "error": "string",
+            "ok": "boolean"
+          },
+          "GET /v1/panes": {
+            "ok": "boolean",
+            "panes": [
+              {
+                "cwd": "string",
+                "id": "string",
+                "status": "string",
+                "title": "string",
+                "updated_at": "number",
+                "workspace_id": "string"
+              }
+            ]
+          },
+          "POST message": {
+            "messageId": "number",
+            "ok": "boolean"
+          },
+          "POST message to a missing pane": {
+            "error": "string",
+            "ok": "boolean"
+          },
+          "GET messages": {
+            "messages": [
+              {
+                "body": "string",
+                "created_at": "number",
+                "id": "number",
+                "pane_id": "string",
+                "role": "string"
+              }
+            ],
+            "ok": "boolean"
+          },
+          "GET messages?limit=5": {
+            "messages": [
+              {
+                "body": "string",
+                "created_at": "number",
+                "id": "number",
+                "pane_id": "string",
+                "role": "string"
+              }
+            ],
+            "ok": "boolean"
+          },
+          "POST /v1/exec seq 1 200": {
+            "bytes": "number",
+            "lines": "number",
+            "ok": "boolean"
+          },
+          "event pane_created": {
+            "pane": {
+              "cwd": "string",
+              "id": "string",
+              "status": "string",
+              "title": "string",
+              "updated_at": "number",
+              "workspace_id": "string"
+            },
+            "type": "string"
+          },
+          "event pane_renamed": {
+            "paneId": "string",
+            "title": "string",
+            "type": "string",
+            "updatedAt": "number"
+          },
+          "event pane_message": {
+            "message": {
+              "body": "string",
+              "created_at": "number",
+              "id": "number",
+              "pane_id": "string",
+              "role": "string"
+            },
+            "paneId": "string",
+            "type": "string"
+          },
+          "event exec_chunk": {
+            "execId": "number",
+            "line": "string",
+            "seq": "number",
+            "type": "string"
+          }
+        }
+      },
+      "coldStartMs": {
+        "median": 6.6364790000000085,
+        "min": 5.563125000000014,
+        "max": 9.349916000000007,
+        "runs": [
+          6.699707999999987,
+          6.738749999999982,
+          6.5759160000000065,
+          5.563125000000014,
+          9.349916000000007,
+          6.482375000000047,
+          7.912082999999939,
+          6.345000000000027,
+          6.69704200000001,
+          6.55641700000001
+        ]
+      },
+      "passes": [
+        {
+          "loadAtStart": 29.20166015625,
+          "idle": {
+            "rssMB": 5.796875,
+            "footprintMB": 3.0472183227539062
+          },
+          "read": {
+            "perSec": 19662.227509176766,
+            "ms": 101.71787499999982,
+            "bodyBytes": 7441,
+            "p50": 0.7844999999997526,
+            "p95": 1.598417000000154,
+            "p99": 2.5441250000003492
+          },
+          "write": {
+            "perSec": 8470.394910986734,
+            "ms": 59.02912500000002,
+            "bodyBytes": 28,
+            "p50": 1.779207999999926,
+            "p95": 3.8394579999999223,
+            "p99": 5.323291000000154,
+            "allDeliveredMs": 60.51806640625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.04645799999980227,
+            "p95": 0.07429099999990285,
+            "p99": 0.10333300000002055
+          },
+          "exec": {
+            "medianMs": 2.295833499999844,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 19.984375,
+            "footprintMB": 17.125411987304688
+          },
+          "exit": 0,
+          "gatePerSec": 80971.11246251909
+        },
+        {
+          "loadAtStart": 29.20166015625,
+          "idle": {
+            "rssMB": 5.8125,
+            "footprintMB": 3.0628433227539062
+          },
+          "read": {
+            "perSec": 20254.71991434028,
+            "ms": 98.74241700000039,
+            "bodyBytes": 7441,
+            "p50": 0.7647500000002765,
+            "p95": 1.5275830000000497,
+            "p99": 2.6661659999999756
+          },
+          "write": {
+            "perSec": 8954.970040610464,
+            "ms": 55.834915999999794,
+            "bodyBytes": 28,
+            "p50": 1.685417000000598,
+            "p95": 3.432332999999744,
+            "p99": 4.653667000000496,
+            "allDeliveredMs": 57.343505859375,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.0412079999996422,
+            "p95": 0.05645899999944959,
+            "p99": 0.0718749999996362
+          },
+          "exec": {
+            "medianMs": 2.150500000000193,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 20.03125,
+            "footprintMB": 17.172286987304688
+          },
+          "exit": 0,
+          "gatePerSec": 78666.60111116596
+        },
+        {
+          "loadAtStart": 27.10302734375,
+          "idle": {
+            "rssMB": 5.78125,
+            "footprintMB": 3.0315933227539062
+          },
+          "read": {
+            "perSec": 18242.072243951054,
+            "ms": 109.63666699999976,
+            "bodyBytes": 7441,
+            "p50": 0.7787079999998241,
+            "p95": 1.520292000000154,
+            "p99": 2.6893749999999272
+          },
+          "write": {
+            "perSec": 8746.279136064297,
+            "ms": 57.16716699999961,
+            "bodyBytes": 28,
+            "p50": 1.7796250000001237,
+            "p95": 3.497082999999293,
+            "p99": 4.658792000000176,
+            "allDeliveredMs": 58.703125,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.03374999999959982,
+            "p95": 0.05125000000043656,
+            "p99": 0.07074999999986176
+          },
+          "exec": {
+            "medianMs": 2.2277494999998453,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 20.03125,
+            "footprintMB": 17.172286987304688
+          },
+          "exit": 0,
+          "gatePerSec": 80206.12975346755
+        },
+        {
+          "loadAtStart": 27.10302734375,
+          "idle": {
+            "rssMB": 5.796875,
+            "footprintMB": 3.0472183227539062
+          },
+          "read": {
+            "perSec": 21986.38767772908,
+            "ms": 90.96537499999977,
+            "bodyBytes": 7441,
+            "p50": 0.6906250000001819,
+            "p95": 1.4207079999996495,
+            "p99": 2.136458999999377
+          },
+          "write": {
+            "perSec": 7286.7355050398955,
+            "ms": 68.61783300000025,
+            "bodyBytes": 27,
+            "p50": 1.9565000000002328,
+            "p95": 4.736833000000843,
+            "p99": 6.305333000000246,
+            "allDeliveredMs": 70.126220703125,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.039834000000155356,
+            "p95": 0.07383299999946757,
+            "p99": 0.10629199999948469
+          },
+          "exec": {
+            "medianMs": 2.4746665000002395,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 19.734375,
+            "footprintMB": 16.875411987304688
+          },
+          "exit": 0,
+          "gatePerSec": 77379.0418555637
+        },
+        {
+          "loadAtStart": 27.10302734375,
+          "idle": {
+            "rssMB": 5.796875,
+            "footprintMB": 3.0472183227539062
+          },
+          "read": {
+            "perSec": 19780.127270086043,
+            "ms": 101.11158400000022,
+            "bodyBytes": 7441,
+            "p50": 0.7631250000013097,
+            "p95": 1.608249999999316,
+            "p99": 3.11016699999891
+          },
+          "write": {
+            "perSec": 7673.595923785898,
+            "ms": 65.15849999999955,
+            "bodyBytes": 28,
+            "p50": 1.8386250000003201,
+            "p95": 4.734875000000102,
+            "p99": 6.907625000001644,
+            "allDeliveredMs": 66.995849609375,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.0413749999988795,
+            "p95": 0.060124999999970896,
+            "p99": 0.07620800000040617
+          },
+          "exec": {
+            "medianMs": 2.1680415000009816,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 19.78125,
+            "footprintMB": 16.922286987304688
+          },
+          "exit": 0,
+          "gatePerSec": 73986.95580374461
+        },
+        {
+          "loadAtStart": 25.6533203125,
+          "idle": {
+            "rssMB": 5.828125,
+            "footprintMB": 3.0784683227539062
+          },
+          "read": {
+            "perSec": 20957.514026392928,
+            "ms": 95.43116599999848,
+            "bodyBytes": 7441,
+            "p50": 0.7114160000000993,
+            "p95": 1.393540999999459,
+            "p99": 2.5646660000002157
+          },
+          "write": {
+            "perSec": 8882.25680380851,
+            "ms": 56.29200000000128,
+            "bodyBytes": 28,
+            "p50": 1.7290000000011787,
+            "p95": 3.5423329999994166,
+            "p99": 5.12866700000086,
+            "allDeliveredMs": 57.865478515625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.030917000000044936,
+            "p95": 0.053207999999358435,
+            "p99": 0.07075000000077125
+          },
+          "exec": {
+            "medianMs": 2.2135834999999133,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 19.703125,
+            "footprintMB": 16.844161987304688
+          },
+          "exit": 0,
+          "gatePerSec": 76279.22743483227
+        },
+        {
+          "loadAtStart": 25.6533203125,
+          "idle": {
+            "rssMB": 5.828125,
+            "footprintMB": 3.0784683227539062
+          },
+          "read": {
+            "perSec": 20351.530355711697,
+            "ms": 98.27270800000042,
+            "bodyBytes": 7441,
+            "p50": 0.7603330000001733,
+            "p95": 1.5252090000012686,
+            "p99": 2.625167000000147
+          },
+          "write": {
+            "perSec": 9270.71889789693,
+            "ms": 53.933250000000044,
+            "bodyBytes": 27,
+            "p50": 1.6555409999982658,
+            "p95": 3.122750000000451,
+            "p99": 4.160542000001442,
+            "allDeliveredMs": 55.44140625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.04170900000099209,
+            "p95": 0.06679199999962293,
+            "p99": 0.0836250000011205
+          },
+          "exec": {
+            "medianMs": 2.225000000000364,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 19.890625,
+            "footprintMB": 17.031661987304688
+          },
+          "exit": 0,
+          "gatePerSec": 76053.57974693281
+        },
+        {
+          "loadAtStart": 24.06298828125,
+          "idle": {
+            "rssMB": 5.828125,
+            "footprintMB": 3.0784683227539062
+          },
+          "read": {
+            "perSec": 12963.394103845221,
+            "ms": 154.28058299999975,
+            "bodyBytes": 7441,
+            "p50": 1.0546250000006694,
+            "p95": 3.076874999998836,
+            "p99": 4.480832999997801
+          },
+          "write": {
+            "perSec": 4016.6705323104698,
+            "ms": 124.48120799999742,
+            "bodyBytes": 27,
+            "p50": 2.9104590000024473,
+            "p95": 10.325208000002021,
+            "p99": 14.215667000000394,
+            "allDeliveredMs": 128.254150390625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.051874999997380655,
+            "p95": 0.08575000000200816,
+            "p99": 0.15787499999714782
+          },
+          "exec": {
+            "medianMs": 2.700479000000996,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 19.875,
+            "footprintMB": 17.016036987304688
+          },
+          "exit": 0,
+          "gatePerSec": 58828.071284917096
+        },
+        {
+          "loadAtStart": 24.06298828125,
+          "idle": {
+            "rssMB": 5.828125,
+            "footprintMB": 3.0784683227539062
+          },
+          "read": {
+            "perSec": 10406.664236294353,
+            "ms": 192.18454199999906,
+            "bodyBytes": 7441,
+            "p50": 1.1390000000028522,
+            "p95": 4.474624999998923,
+            "p99": 7.276874999999563
+          },
+          "write": {
+            "perSec": 3349.0646491115117,
+            "ms": 149.29541600000084,
+            "bodyBytes": 28,
+            "p50": 3.5328339999978198,
+            "p95": 13.281333000002633,
+            "p99": 21.34375,
+            "allDeliveredMs": 153.1396484375,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.063958000002458,
+            "p95": 0.13925000000017462,
+            "p99": 0.25083299999823794
+          },
+          "exec": {
+            "medianMs": 3.18029149999893,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 19.75,
+            "footprintMB": 16.891036987304688
+          },
+          "exit": 0,
+          "gatePerSec": 57126.33131129809
+        },
+        {
+          "loadAtStart": 23.2568359375,
+          "idle": {
+            "rssMB": 5.84375,
+            "footprintMB": 3.0940933227539062
+          },
+          "read": {
+            "perSec": 17561.112672099058,
+            "ms": 113.88799999999901,
+            "bodyBytes": 7441,
+            "p50": 0.8425420000021404,
+            "p95": 2.051292000000103,
+            "p99": 2.862082999999984
+          },
+          "write": {
+            "perSec": 6544.024407221677,
+            "ms": 76.40558299999975,
+            "bodyBytes": 28,
+            "p50": 2.1940839999988384,
+            "p95": 4.980250000000524,
+            "p99": 7.755874999998923,
+            "allDeliveredMs": 78.494140625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.05366599999979371,
+            "p95": 0.13183399999979883,
+            "p99": 0.34562499999810825
+          },
+          "exec": {
+            "medianMs": 3.48785449999923,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 19.8125,
+            "footprintMB": 16.953536987304688
+          },
+          "exit": 0,
+          "gatePerSec": 60953.00139588523
+        },
+        {
+          "loadAtStart": 23.2568359375,
+          "idle": {
+            "rssMB": 5.796875,
+            "footprintMB": 3.0472183227539062
+          },
+          "read": {
+            "perSec": 17799.744085958995,
+            "ms": 112.36116600000241,
+            "bodyBytes": 7441,
+            "p50": 0.8261249999995925,
+            "p95": 1.6811670000024606,
+            "p99": 2.95245900000009
+          },
+          "write": {
+            "perSec": 7652.753669690529,
+            "ms": 65.335959,
+            "bodyBytes": 27,
+            "p50": 2.0000419999996666,
+            "p95": 4.17741599999863,
+            "p99": 5.619957999999315,
+            "allDeliveredMs": 67.03271484375,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.052458000001934124,
+            "p95": 0.07445799999914016,
+            "p99": 0.08362500000293949
+          },
+          "exec": {
+            "medianMs": 2.3297289999991335,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 19.890625,
+            "footprintMB": 17.031661987304688
+          },
+          "exit": 0,
+          "gatePerSec": 74962.40073385203
+        },
+        {
+          "loadAtStart": 21.87451171875,
+          "idle": {
+            "rssMB": 5.828125,
+            "footprintMB": 3.0941162109375
+          },
+          "read": {
+            "perSec": 17228.16115221943,
+            "ms": 116.08899999999994,
+            "bodyBytes": 7441,
+            "p50": 0.8085419999988517,
+            "p95": 1.7204579999997804,
+            "p99": 2.8412920000009763
+          },
+          "write": {
+            "perSec": 8452.620946440054,
+            "ms": 59.15324999999939,
+            "bodyBytes": 28,
+            "p50": 1.6241250000020955,
+            "p95": 3.5603330000012647,
+            "p99": 5.006333000001177,
+            "allDeliveredMs": 60.72607421875,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.049375000002328306,
+            "p95": 0.20508300000074087,
+            "p99": 0.8861670000005688
+          },
+          "exec": {
+            "medianMs": 2.546041499999774,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 19.96875,
+            "footprintMB": 17.12543487548828
+          },
+          "exit": 0,
+          "gatePerSec": 69653.54535501615
+        },
+        {
+          "loadAtStart": 21.87451171875,
+          "idle": {
+            "rssMB": 5.765625,
+            "footprintMB": 3.0003204345703125
+          },
+          "read": {
+            "perSec": 20767.829867279746,
+            "ms": 96.30279199999859,
+            "bodyBytes": 7441,
+            "p50": 0.7412499999991269,
+            "p95": 1.4268340000016906,
+            "p99": 2.3635840000024473
+          },
+          "write": {
+            "perSec": 8280.836281655997,
+            "ms": 60.38037500000064,
+            "bodyBytes": 28,
+            "p50": 1.8207919999986188,
+            "p95": 3.8849999999983993,
+            "p99": 5.152707999997801,
+            "allDeliveredMs": 62.149658203125,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.04266700000152923,
+            "p95": 0.06874999999854481,
+            "p99": 0.087666999999783
+          },
+          "exec": {
+            "medianMs": 2.2313540000031935,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 19.78125,
+            "footprintMB": 16.906639099121094
+          },
+          "exit": 0,
+          "gatePerSec": 59432.93550411904
+        },
+        {
+          "loadAtStart": 20.28271484375,
+          "idle": {
+            "rssMB": 5.828125,
+            "footprintMB": 3.0784683227539062
+          },
+          "read": {
+            "perSec": 18891.32339274383,
+            "ms": 105.86870800000179,
+            "bodyBytes": 7441,
+            "p50": 0.8047500000029686,
+            "p95": 1.6032080000004498,
+            "p99": 2.8318749999962165
+          },
+          "write": {
+            "perSec": 8435.235761296808,
+            "ms": 59.275165999999444,
+            "bodyBytes": 28,
+            "p50": 1.7322500000009313,
+            "p95": 4.006291999998211,
+            "p99": 5.096583999998984,
+            "allDeliveredMs": 60.799072265625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.0458340000041062,
+            "p95": 0.06758400000398979,
+            "p99": 0.0753340000010212
+          },
+          "exec": {
+            "medianMs": 2.2048329999961425,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 19.765625,
+            "footprintMB": 16.906661987304688
+          },
+          "exit": 0,
+          "gatePerSec": 73625.84267077665
+        },
+        {
+          "loadAtStart": 20.28271484375,
+          "idle": {
+            "rssMB": 5.796875,
+            "footprintMB": 3.0472183227539062
+          },
+          "read": {
+            "perSec": 18497.751367100034,
+            "ms": 108.12124999999651,
+            "bodyBytes": 7441,
+            "p50": 0.8432079999984126,
+            "p95": 1.6387079999985872,
+            "p99": 2.870249999999942
+          },
+          "write": {
+            "perSec": 6343.879504352892,
+            "ms": 78.81612499999756,
+            "bodyBytes": 28,
+            "p50": 2.1534170000013546,
+            "p95": 5.790625000001455,
+            "p99": 8.395375000000058,
+            "allDeliveredMs": 80.40625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.06524999999965075,
+            "p95": 0.16674999999668216,
+            "p99": 0.2179589999941527
+          },
+          "exec": {
+            "medianMs": 3.1418124999981956,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 19.78125,
+            "footprintMB": 16.922286987304688
+          },
+          "exit": 0,
+          "gatePerSec": 65430.12883389558
+        }
+      ],
+      "idleRssMB": {
+        "median": 5.8125,
+        "min": 5.765625,
+        "max": 5.84375,
+        "runs": [
+          5.796875,
+          5.8125,
+          5.78125,
+          5.796875,
+          5.796875,
+          5.828125,
+          5.828125,
+          5.828125,
+          5.828125,
+          5.84375,
+          5.796875,
+          5.828125,
+          5.765625,
+          5.828125,
+          5.796875
+        ]
+      },
+      "idleFootprintMB": {
+        "median": 3.0628433227539062,
+        "min": 3.0003204345703125,
+        "max": 3.0941162109375,
+        "runs": [
+          3.0472183227539062,
+          3.0628433227539062,
+          3.0315933227539062,
+          3.0472183227539062,
+          3.0472183227539062,
+          3.0784683227539062,
+          3.0784683227539062,
+          3.0784683227539062,
+          3.0784683227539062,
+          3.0940933227539062,
+          3.0472183227539062,
+          3.0941162109375,
+          3.0003204345703125,
+          3.0784683227539062,
+          3.0472183227539062
+        ]
+      },
+      "activeRssMB": {
+        "median": 19.8125,
+        "min": 19.703125,
+        "max": 20.03125,
+        "runs": [
+          19.984375,
+          20.03125,
+          20.03125,
+          19.734375,
+          19.78125,
+          19.703125,
+          19.890625,
+          19.875,
+          19.75,
+          19.8125,
+          19.890625,
+          19.96875,
+          19.78125,
+          19.765625,
+          19.78125
+        ]
+      },
+      "activeFootprintMB": {
+        "median": 16.953536987304688,
+        "min": 16.844161987304688,
+        "max": 17.172286987304688,
+        "runs": [
+          17.125411987304688,
+          17.172286987304688,
+          17.172286987304688,
+          16.875411987304688,
+          16.922286987304688,
+          16.844161987304688,
+          17.031661987304688,
+          17.016036987304688,
+          16.891036987304688,
+          16.953536987304688,
+          17.031661987304688,
+          17.12543487548828,
+          16.906639099121094,
+          16.906661987304688,
+          16.922286987304688
+        ]
+      },
+      "readPerSec": {
+        "median": 18891.32339274383,
+        "min": 10406.664236294353,
+        "max": 21986.38767772908,
+        "runs": [
+          19662.227509176766,
+          20254.71991434028,
+          18242.072243951054,
+          21986.38767772908,
+          19780.127270086043,
+          20957.514026392928,
+          20351.530355711697,
+          12963.394103845221,
+          10406.664236294353,
+          17561.112672099058,
+          17799.744085958995,
+          17228.16115221943,
+          20767.829867279746,
+          18891.32339274383,
+          18497.751367100034
+        ]
+      },
+      "readP50": {
+        "median": 0.7844999999997526,
+        "min": 0.6906250000001819,
+        "max": 1.1390000000028522,
+        "runs": [
+          0.7844999999997526,
+          0.7647500000002765,
+          0.7787079999998241,
+          0.6906250000001819,
+          0.7631250000013097,
+          0.7114160000000993,
+          0.7603330000001733,
+          1.0546250000006694,
+          1.1390000000028522,
+          0.8425420000021404,
+          0.8261249999995925,
+          0.8085419999988517,
+          0.7412499999991269,
+          0.8047500000029686,
+          0.8432079999984126
+        ]
+      },
+      "readP95": {
+        "median": 1.6032080000004498,
+        "min": 1.393540999999459,
+        "max": 4.474624999998923,
+        "runs": [
+          1.598417000000154,
+          1.5275830000000497,
+          1.520292000000154,
+          1.4207079999996495,
+          1.608249999999316,
+          1.393540999999459,
+          1.5252090000012686,
+          3.076874999998836,
+          4.474624999998923,
+          2.051292000000103,
+          1.6811670000024606,
+          1.7204579999997804,
+          1.4268340000016906,
+          1.6032080000004498,
+          1.6387079999985872
+        ]
+      },
+      "readP99": {
+        "median": 2.8318749999962165,
+        "min": 2.136458999999377,
+        "max": 7.276874999999563,
+        "runs": [
+          2.5441250000003492,
+          2.6661659999999756,
+          2.6893749999999272,
+          2.136458999999377,
+          3.11016699999891,
+          2.5646660000002157,
+          2.625167000000147,
+          4.480832999997801,
+          7.276874999999563,
+          2.862082999999984,
+          2.95245900000009,
+          2.8412920000009763,
+          2.3635840000024473,
+          2.8318749999962165,
+          2.870249999999942
+        ]
+      },
+      "writePerSec": {
+        "median": 8280.836281655997,
+        "min": 3349.0646491115117,
+        "max": 9270.71889789693,
+        "runs": [
+          8470.394910986734,
+          8954.970040610464,
+          8746.279136064297,
+          7286.7355050398955,
+          7673.595923785898,
+          8882.25680380851,
+          9270.71889789693,
+          4016.6705323104698,
+          3349.0646491115117,
+          6544.024407221677,
+          7652.753669690529,
+          8452.620946440054,
+          8280.836281655997,
+          8435.235761296808,
+          6343.879504352892
+        ]
+      },
+      "writeP50": {
+        "median": 1.8207919999986188,
+        "min": 1.6241250000020955,
+        "max": 3.5328339999978198,
+        "runs": [
+          1.779207999999926,
+          1.685417000000598,
+          1.7796250000001237,
+          1.9565000000002328,
+          1.8386250000003201,
+          1.7290000000011787,
+          1.6555409999982658,
+          2.9104590000024473,
+          3.5328339999978198,
+          2.1940839999988384,
+          2.0000419999996666,
+          1.6241250000020955,
+          1.8207919999986188,
+          1.7322500000009313,
+          2.1534170000013546
+        ]
+      },
+      "writeP99": {
+        "median": 5.323291000000154,
+        "min": 4.160542000001442,
+        "max": 21.34375,
+        "runs": [
+          5.323291000000154,
+          4.653667000000496,
+          4.658792000000176,
+          6.305333000000246,
+          6.907625000001644,
+          5.12866700000086,
+          4.160542000001442,
+          14.215667000000394,
+          21.34375,
+          7.755874999998923,
+          5.619957999999315,
+          5.006333000001177,
+          5.152707999997801,
+          5.096583999998984,
+          8.395375000000058
+        ]
+      },
+      "allDeliveredMs": {
+        "median": 62.149658203125,
+        "min": 55.44140625,
+        "max": 153.1396484375,
+        "runs": [
+          60.51806640625,
+          57.343505859375,
+          58.703125,
+          70.126220703125,
+          66.995849609375,
+          57.865478515625,
+          55.44140625,
+          128.254150390625,
+          153.1396484375,
+          78.494140625,
+          67.03271484375,
+          60.72607421875,
+          62.149658203125,
+          60.799072265625,
+          80.40625
+        ]
+      },
+      "deliveredPerSec": {
+        "median": 482705.7922338106,
+        "min": 195899.6269489526,
+        "max": 541111.8156837878,
+        "runs": [
+          495719.737617092,
+          523162.99030564673,
+          511046.0473782273,
+          427800.03968848026,
+          447788.9328207277,
+          518443.8247045571,
+          541111.8156837878,
+          233910.55890689456,
+          195899.6269489526,
+          382194.13272288436,
+          447542.6673368152,
+          494021.72602056817,
+          482705.7922338106,
+          493428.5817542253,
+          373105.3245239021
+        ]
+      },
+      "pingP50": {
+        "median": 0.0458340000041062,
+        "min": 0.030917000000044936,
+        "max": 0.06524999999965075,
+        "runs": [
+          0.04645799999980227,
+          0.0412079999996422,
+          0.03374999999959982,
+          0.039834000000155356,
+          0.0413749999988795,
+          0.030917000000044936,
+          0.04170900000099209,
+          0.051874999997380655,
+          0.063958000002458,
+          0.05366599999979371,
+          0.052458000001934124,
+          0.049375000002328306,
+          0.04266700000152923,
+          0.0458340000041062,
+          0.06524999999965075
+        ]
+      },
+      "pingP99": {
+        "median": 0.087666999999783,
+        "min": 0.07074999999986176,
+        "max": 0.8861670000005688,
+        "runs": [
+          0.10333300000002055,
+          0.0718749999996362,
+          0.07074999999986176,
+          0.10629199999948469,
+          0.07620800000040617,
+          0.07075000000077125,
+          0.0836250000011205,
+          0.15787499999714782,
+          0.25083299999823794,
+          0.34562499999810825,
+          0.08362500000293949,
+          0.8861670000005688,
+          0.087666999999783,
+          0.0753340000010212,
+          0.2179589999941527
+        ]
+      },
+      "execMs": {
+        "median": 2.295833499999844,
+        "min": 2.150500000000193,
+        "max": 3.48785449999923,
+        "runs": [
+          2.295833499999844,
+          2.150500000000193,
+          2.2277494999998453,
+          2.4746665000002395,
+          2.1680415000009816,
+          2.2135834999999133,
+          2.225000000000364,
+          2.700479000000996,
+          3.18029149999893,
+          3.48785449999923,
+          2.3297289999991335,
+          2.546041499999774,
+          2.2313540000031935,
+          2.2048329999961425,
+          3.1418124999981956
+        ]
+      },
+      "broadcastDeliveries": 450000
+    },
+    "blood": {
+      "cleanBuildS": {
+        "median": 19.602548582999997,
+        "min": 15.507849541000002,
+        "max": 26.00859949999998,
+        "runs": [
+          19.602548582999997,
+          15.507849541000002,
+          26.00859949999998
+        ]
+      },
+      "sizeBytes": {
+        "total": 6197944
+      },
+      "oneLineCheckMs": {
+        "median": 127.0202500000014,
+        "min": 114.15099999999802,
+        "max": 242.27129199999763,
+        "runs": [
+          242.27129199999763,
+          116.28508300000249,
+          157.81629200000316,
+          127.0202500000014,
+          114.15099999999802
+        ]
+      },
+      "linesOfCode": 794,
+      "smoke": {
+        "passed": 42,
+        "total": 42,
+        "checks": [
+          {
+            "name": "GET /health without a token is 200",
+            "pass": true
+          },
+          {
+            "name": "401 GET /v1/panes with no token",
+            "pass": true
+          },
+          {
+            "name": "401 GET /v1/panes with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes with no token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes/a/rename with no token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes/a/rename with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes/a/messages with no token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes/a/messages with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 GET /v1/panes/a/messages with no token",
+            "pass": true
+          },
+          {
+            "name": "401 GET /v1/panes/a/messages with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/exec with no token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/exec with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 /ws with no token",
+            "pass": true
+          },
+          {
+            "name": "401 /ws with a wrong token",
+            "pass": true
+          },
+          {
+            "name": "POST /v1/panes is 201",
+            "pass": true
+          },
+          {
+            "name": "pane text round trips, status idle",
+            "pass": true
+          },
+          {
+            "name": "POST /v1/panes again (duplicate) is 409",
+            "pass": true
+          },
+          {
+            "name": "POST second pane is 201",
+            "pass": true
+          },
+          {
+            "name": "POST rename is 200",
+            "pass": true
+          },
+          {
+            "name": "rename answers paneId and title",
+            "pass": true
+          },
+          {
+            "name": "POST rename of a missing pane is 404",
+            "pass": true
+          },
+          {
+            "name": "GET /v1/panes is 200",
+            "pass": true
+          },
+          {
+            "name": "panes are newest first",
+            "pass": true
+          },
+          {
+            "name": "60 messages get rising ids",
+            "pass": true
+          },
+          {
+            "name": "POST message is 201",
+            "pass": true
+          },
+          {
+            "name": "POST message to a missing pane is 404",
+            "pass": true
+          },
+          {
+            "name": "GET messages is 200",
+            "pass": true
+          },
+          {
+            "name": "default limit is 50, newest kept",
+            "pass": true
+          },
+          {
+            "name": "GET messages?limit=5 is 200",
+            "pass": true
+          },
+          {
+            "name": "limit=5 gives the latest five",
+            "pass": true
+          },
+          {
+            "name": "POST /v1/exec seq 1 200 is 200",
+            "pass": true
+          },
+          {
+            "name": "exec reports 200 lines, 692 bytes",
+            "pass": true
+          },
+          {
+            "name": "exec refuses other programs",
+            "pass": true
+          },
+          {
+            "name": "all 60 clients got 264 events in the same order",
+            "pass": true
+          },
+          {
+            "name": "exec lines arrive in order",
+            "pass": true
+          },
+          {
+            "name": "ping gets a matching pong",
+            "pass": true
+          },
+          {
+            "name": "SIGTERM exits with 0",
+            "pass": true
+          },
+          {
+            "name": "same data after a restart",
+            "pass": true
+          },
+          {
+            "name": "same data after kill -9",
+            "pass": true
+          },
+          {
+            "name": "the file is in WAL mode",
+            "pass": true
+          },
+          {
+            "name": "sqlite3 integrity_check is ok",
+            "pass": true
+          }
+        ],
+        "shapes": {
+          "GET /health without a token": {
+            "engine": "string",
+            "ok": "boolean",
+            "uptime_ms": "number"
+          },
+          "POST /v1/panes": {
+            "ok": "boolean",
+            "pane": {
+              "cwd": "string",
+              "id": "string",
+              "status": "string",
+              "title": "string",
+              "updated_at": "number",
+              "workspace_id": "string"
+            }
+          },
+          "POST /v1/panes again (duplicate)": {
+            "error": "string",
+            "ok": "boolean"
+          },
+          "POST second pane": {
+            "ok": "boolean",
+            "pane": {
+              "cwd": "string",
+              "id": "string",
+              "status": "string",
+              "title": "string",
+              "updated_at": "number",
+              "workspace_id": "string"
+            }
+          },
+          "POST rename": {
+            "ok": "boolean",
+            "paneId": "string",
+            "title": "string"
+          },
+          "POST rename of a missing pane": {
+            "error": "string",
+            "ok": "boolean"
+          },
+          "GET /v1/panes": {
+            "ok": "boolean",
+            "panes": [
+              {
+                "cwd": "string",
+                "id": "string",
+                "status": "string",
+                "title": "string",
+                "updated_at": "number",
+                "workspace_id": "string"
+              }
+            ]
+          },
+          "POST message": {
+            "messageId": "number",
+            "ok": "boolean"
+          },
+          "POST message to a missing pane": {
+            "error": "string",
+            "ok": "boolean"
+          },
+          "GET messages": {
+            "messages": [
+              {
+                "body": "string",
+                "created_at": "number",
+                "id": "number",
+                "pane_id": "string",
+                "role": "string"
+              }
+            ],
+            "ok": "boolean"
+          },
+          "GET messages?limit=5": {
+            "messages": [
+              {
+                "body": "string",
+                "created_at": "number",
+                "id": "number",
+                "pane_id": "string",
+                "role": "string"
+              }
+            ],
+            "ok": "boolean"
+          },
+          "POST /v1/exec seq 1 200": {
+            "bytes": "number",
+            "lines": "number",
+            "ok": "boolean"
+          },
+          "event pane_created": {
+            "pane": {
+              "cwd": "string",
+              "id": "string",
+              "status": "string",
+              "title": "string",
+              "updated_at": "number",
+              "workspace_id": "string"
+            },
+            "type": "string"
+          },
+          "event pane_renamed": {
+            "paneId": "string",
+            "title": "string",
+            "type": "string",
+            "updatedAt": "number"
+          },
+          "event pane_message": {
+            "message": {
+              "body": "string",
+              "created_at": "number",
+              "id": "number",
+              "pane_id": "string",
+              "role": "string"
+            },
+            "paneId": "string",
+            "type": "string"
+          },
+          "event exec_chunk": {
+            "execId": "number",
+            "line": "string",
+            "seq": "number",
+            "type": "string"
+          }
+        }
+      },
+      "coldStartMs": {
+        "median": 49.211500000000115,
+        "min": 42.98112500000002,
+        "max": 56.744915999999876,
+        "runs": [
+          51.44866699999994,
+          50.38691700000004,
+          44.887083000000075,
+          51.113834,
+          43.059208999999896,
+          42.98112500000002,
+          51.097291999999925,
+          56.744915999999876,
+          48.03608300000019,
+          43.47000000000003
+        ]
+      },
+      "passes": [
+        {
+          "loadAtStart": 29.20166015625,
+          "idle": {
+            "rssMB": 7.109375,
+            "footprintMB": 2.3597640991210938
+          },
+          "read": {
+            "perSec": 19671.591049496918,
+            "ms": 101.66945799999985,
+            "bodyBytes": 7441,
+            "p50": 0.7538329999997586,
+            "p95": 1.4635419999999613,
+            "p99": 1.5817080000001624
+          },
+          "write": {
+            "perSec": 8059.863247977861,
+            "ms": 62.03579200000013,
+            "bodyBytes": 28,
+            "p50": 0.8505000000000109,
+            "p95": 16.93041699999958,
+            "p99": 17.730458,
+            "allDeliveredMs": 64.26318359375,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.03958299999976589,
+            "p95": 0.06570899999996982,
+            "p99": 0.08720900000025722
+          },
+          "exec": {
+            "medianMs": 1.8775209999998879,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 11.390625,
+            "footprintMB": 6.062934875488281
+          },
+          "exit": 0,
+          "gatePerSec": 64873.193180205984
+        },
+        {
+          "loadAtStart": 29.20166015625,
+          "idle": {
+            "rssMB": 7.09375,
+            "footprintMB": 2.3441390991210938
+          },
+          "read": {
+            "perSec": 20100.527764482118,
+            "ms": 99.49987499999997,
+            "bodyBytes": 7441,
+            "p50": 0.7326249999996435,
+            "p95": 1.441041000000041,
+            "p99": 1.5376670000000559
+          },
+          "write": {
+            "perSec": 8252.680573808899,
+            "ms": 60.58637499999986,
+            "bodyBytes": 28,
+            "p50": 0.8269580000001042,
+            "p95": 16.15650000000005,
+            "p99": 17.330249999999978,
+            "allDeliveredMs": 62.984130859375,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.03770799999983865,
+            "p95": 0.05191700000023047,
+            "p99": 0.07054199999993216
+          },
+          "exec": {
+            "medianMs": 1.9592084999999315,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 11.5625,
+            "footprintMB": 6.234809875488281
+          },
+          "exit": 0,
+          "gatePerSec": 74979.14455094254
+        },
+        {
+          "loadAtStart": 27.10302734375,
+          "idle": {
+            "rssMB": 7.125,
+            "footprintMB": 2.3910369873046875
+          },
+          "read": {
+            "perSec": 20794.073688998717,
+            "ms": 96.18124999999964,
+            "bodyBytes": 7441,
+            "p50": 0.7052080000003116,
+            "p95": 1.3756669999993392,
+            "p99": 1.5360420000006343
+          },
+          "write": {
+            "perSec": 8097.3080062278805,
+            "ms": 61.74891699999989,
+            "bodyBytes": 28,
+            "p50": 0.8675410000005286,
+            "p95": 16.49670800000058,
+            "p99": 17.81475000000046,
+            "allDeliveredMs": 64.0048828125,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.026875000000472937,
+            "p95": 0.05079100000057224,
+            "p99": 0.17529199999989942
+          },
+          "exec": {
+            "medianMs": 1.9115624999999454,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 10.6875,
+            "footprintMB": 5.359809875488281
+          },
+          "exit": 0,
+          "gatePerSec": 67739.0113437106
+        },
+        {
+          "loadAtStart": 27.10302734375,
+          "idle": {
+            "rssMB": 7.171875,
+            "footprintMB": 2.4379119873046875
+          },
+          "read": {
+            "perSec": 17008.82758151477,
+            "ms": 117.58600000000024,
+            "bodyBytes": 7441,
+            "p50": 0.7622499999997672,
+            "p95": 1.7218339999999444,
+            "p99": 2.5503749999998035
+          },
+          "write": {
+            "perSec": 6584.329624709627,
+            "ms": 75.93787500000053,
+            "bodyBytes": 28,
+            "p50": 0.9993330000006608,
+            "p95": 20.4698329999992,
+            "p99": 20.586083000000144,
+            "allDeliveredMs": 78.435302734375,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.029583000000457105,
+            "p95": 0.06145900000046822,
+            "p99": 0.08745799999996962
+          },
+          "exec": {
+            "medianMs": 2.3310835000002044,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 10.75,
+            "footprintMB": 5.422309875488281
+          },
+          "exit": 0,
+          "gatePerSec": 67008.8787769514
+        },
+        {
+          "loadAtStart": 27.10302734375,
+          "idle": {
+            "rssMB": 7.125,
+            "footprintMB": 2.3753890991210938
+          },
+          "read": {
+            "perSec": 19663.69361778717,
+            "ms": 101.71029100000123,
+            "bodyBytes": 7441,
+            "p50": 0.7561249999998836,
+            "p95": 1.4521249999997963,
+            "p99": 1.6086250000007567
+          },
+          "write": {
+            "perSec": 6589.684478922053,
+            "ms": 75.87616700000035,
+            "bodyBytes": 28,
+            "p50": 0.973374999999578,
+            "p95": 19.636333999998897,
+            "p99": 22.674708000000464,
+            "allDeliveredMs": 78.24609375,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.031833999999435036,
+            "p95": 0.06879200000003038,
+            "p99": 0.26274999999986903
+          },
+          "exec": {
+            "medianMs": 2.117500000000291,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 10.640625,
+            "footprintMB": 5.312934875488281
+          },
+          "exit": 0,
+          "gatePerSec": 79547.50831748969
+        },
+        {
+          "loadAtStart": 25.6533203125,
+          "idle": {
+            "rssMB": 7.15625,
+            "footprintMB": 2.4222869873046875
+          },
+          "read": {
+            "perSec": 19852.725927668987,
+            "ms": 100.74183300000004,
+            "bodyBytes": 7441,
+            "p50": 0.7472079999988637,
+            "p95": 1.4490420000001905,
+            "p99": 1.5905000000002474
+          },
+          "write": {
+            "perSec": 7667.084987935023,
+            "ms": 65.2138329999998,
+            "bodyBytes": 28,
+            "p50": 0.8782090000004246,
+            "p95": 14.725416000001132,
+            "p99": 20.00312500000109,
+            "allDeliveredMs": 67.336669921875,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.03712499999892316,
+            "p95": 0.053958000000420725,
+            "p99": 0.07054199999947741
+          },
+          "exec": {
+            "medianMs": 1.951833500000248,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 11.28125,
+            "footprintMB": 5.953559875488281
+          },
+          "exit": 0,
+          "gatePerSec": 67491.46865653728
+        },
+        {
+          "loadAtStart": 25.6533203125,
+          "idle": {
+            "rssMB": 7.203125,
+            "footprintMB": 2.4691619873046875
+          },
+          "read": {
+            "perSec": 20301.17647956851,
+            "ms": 98.51645800000006,
+            "bodyBytes": 7441,
+            "p50": 0.7298340000015742,
+            "p95": 1.422500000000582,
+            "p99": 1.5303750000002765
+          },
+          "write": {
+            "perSec": 7821.681309506032,
+            "ms": 63.92487499999879,
+            "bodyBytes": 28,
+            "p50": 0.8503330000003189,
+            "p95": 16.382332999999562,
+            "p99": 18.08374999999978,
+            "allDeliveredMs": 66.095458984375,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.03574999999909778,
+            "p95": 0.05229200000030687,
+            "p99": 0.06566699999893899
+          },
+          "exec": {
+            "medianMs": 1.8836664999989807,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 11.46875,
+            "footprintMB": 6.141059875488281
+          },
+          "exit": 0,
+          "gatePerSec": 70094.37997981196
+        },
+        {
+          "loadAtStart": 25.2001953125,
+          "idle": {
+            "rssMB": 7.234375,
+            "footprintMB": 2.5160598754882812
+          },
+          "read": {
+            "perSec": 16808.9414693497,
+            "ms": 118.98429199999919,
+            "bodyBytes": 7441,
+            "p50": 0.796291000000565,
+            "p95": 1.6301250000014988,
+            "p99": 2.4893749999991996
+          },
+          "write": {
+            "perSec": 5604.35497836476,
+            "ms": 89.2163330000003,
+            "bodyBytes": 28,
+            "p50": 1.3751250000004802,
+            "p95": 16.485458999999537,
+            "p99": 25.20866600000045,
+            "allDeliveredMs": 90.79345703125,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.04212499999994179,
+            "p95": 0.47612500000104774,
+            "p99": 2.0947919999998703
+          },
+          "exec": {
+            "medianMs": 4.493853999999374,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 10.90625,
+            "footprintMB": 5.578559875488281
+          },
+          "exit": 0,
+          "gatePerSec": 62576.184549181926
+        },
+        {
+          "loadAtStart": 23.2568359375,
+          "idle": {
+            "rssMB": 7.171875,
+            "footprintMB": 2.4379119873046875
+          },
+          "read": {
+            "perSec": 12131.796783038179,
+            "ms": 164.85604199999943,
+            "bodyBytes": 7441,
+            "p50": 1.0525830000005953,
+            "p95": 2.6800829999992857,
+            "p99": 3.9372500000026776
+          },
+          "write": {
+            "perSec": 2523.928953964291,
+            "ms": 198.1038329999974,
+            "bodyBytes": 28,
+            "p50": 2.773833999999624,
+            "p95": 16.93133400000079,
+            "p99": 56.39916600000288,
+            "allDeliveredMs": 203.1015625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.11479099999996834,
+            "p95": 0.6103749999965657,
+            "p99": 1.3360839999986638
+          },
+          "exec": {
+            "medianMs": 5.645062500001586,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 10.90625,
+            "footprintMB": 5.578559875488281
+          },
+          "exit": 0,
+          "gatePerSec": 53160.7974842627
+        },
+        {
+          "loadAtStart": 23.2568359375,
+          "idle": {
+            "rssMB": 7.21875,
+            "footprintMB": 2.4847869873046875
+          },
+          "read": {
+            "perSec": 18025.068417977633,
+            "ms": 110.95658299999923,
+            "bodyBytes": 7441,
+            "p50": 0.8240829999995185,
+            "p95": 1.5978329999998095,
+            "p99": 1.7694999999985157
+          },
+          "write": {
+            "perSec": 6043.081125342661,
+            "ms": 82.73924999999872,
+            "bodyBytes": 28,
+            "p50": 0.9704579999997804,
+            "p95": 24.468000000000757,
+            "p99": 25.4207920000008,
+            "allDeliveredMs": 85.03662109375,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.04404200000135461,
+            "p95": 0.07766700000138371,
+            "p99": 0.09787500000311411
+          },
+          "exec": {
+            "medianMs": 2.217228999999861,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 10.765625,
+            "footprintMB": 5.4222869873046875
+          },
+          "exit": 0,
+          "gatePerSec": 51387.07592430338
+        },
+        {
+          "loadAtStart": 23.2568359375,
+          "idle": {
+            "rssMB": 7.1875,
+            "footprintMB": 2.4535369873046875
+          },
+          "read": {
+            "perSec": 18684.01477438449,
+            "ms": 107.0433750000011,
+            "bodyBytes": 7441,
+            "p50": 0.8013749999990978,
+            "p95": 1.5335830000003625,
+            "p99": 1.7046670000017912
+          },
+          "write": {
+            "perSec": 5394.359099270118,
+            "ms": 92.68941700000141,
+            "bodyBytes": 28,
+            "p50": 1.3282910000016273,
+            "p95": 22.744167000000743,
+            "p99": 24.342584000001807,
+            "allDeliveredMs": 95.884765625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.042666000001190696,
+            "p95": 0.0852919999997539,
+            "p99": 0.1389999999992142
+          },
+          "exec": {
+            "medianMs": 1.9622920000001614,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 11.046875,
+            "footprintMB": 5.719184875488281
+          },
+          "exit": 0,
+          "gatePerSec": 68390.68176961399
+        },
+        {
+          "loadAtStart": 21.87451171875,
+          "idle": {
+            "rssMB": 7.1875,
+            "footprintMB": 2.4535369873046875
+          },
+          "read": {
+            "perSec": 16490.844579924757,
+            "ms": 121.27941599999758,
+            "bodyBytes": 7441,
+            "p50": 0.8096660000010161,
+            "p95": 1.7255419999964943,
+            "p99": 2.9061670000010054
+          },
+          "write": {
+            "perSec": 3840.1339340408695,
+            "ms": 130.20379200000025,
+            "bodyBytes": 28,
+            "p50": 1.5421249999999418,
+            "p95": 27.226166000000376,
+            "p99": 28.38520900000003,
+            "allDeliveredMs": 131.966796875,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.03254200000083074,
+            "p95": 0.10366599999906612,
+            "p99": 0.21774999999979627
+          },
+          "exec": {
+            "medianMs": 2.3078129999994417,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 10.890625,
+            "footprintMB": 5.562934875488281
+          },
+          "exit": 0,
+          "gatePerSec": 59177.214216075765
+        },
+        {
+          "loadAtStart": 21.87451171875,
+          "idle": {
+            "rssMB": 7.15625,
+            "footprintMB": 2.4222869873046875
+          },
+          "read": {
+            "perSec": 18829.3111178844,
+            "ms": 106.21737500000017,
+            "bodyBytes": 7441,
+            "p50": 0.7876659999965341,
+            "p95": 1.5282090000036987,
+            "p99": 1.6421669999981532
+          },
+          "write": {
+            "perSec": 7564.36804432743,
+            "ms": 66.09937499999796,
+            "bodyBytes": 28,
+            "p50": 0.8886249999995925,
+            "p95": 17.104708000006212,
+            "p99": 17.60858300000109,
+            "allDeliveredMs": 68.506103515625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.040374999996856786,
+            "p95": 0.0617500000007567,
+            "p99": 0.07137499999953434
+          },
+          "exec": {
+            "medianMs": 1.9838749999980791,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 10.71875,
+            "footprintMB": 5.391059875488281
+          },
+          "exit": 0,
+          "gatePerSec": 71750.37956847908
+        },
+        {
+          "loadAtStart": 21.87451171875,
+          "idle": {
+            "rssMB": 7.15625,
+            "footprintMB": 2.4379348754882812
+          },
+          "read": {
+            "perSec": 18647.51877280708,
+            "ms": 107.25287499999831,
+            "bodyBytes": 7441,
+            "p50": 0.8014160000020638,
+            "p95": 1.5513330000030692,
+            "p99": 1.6675840000025346
+          },
+          "write": {
+            "perSec": 7987.555388703782,
+            "ms": 62.59737500000483,
+            "bodyBytes": 28,
+            "p50": 0.8742500000007567,
+            "p95": 16.402499999996508,
+            "p99": 16.47020799999882,
+            "allDeliveredMs": 64.580078125,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.03870900000038091,
+            "p95": 0.06295800000225427,
+            "p99": 0.07641700000385754
+          },
+          "exec": {
+            "medianMs": 1.9118334999984654,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 11.671875,
+            "footprintMB": 6.344184875488281
+          },
+          "exit": 0,
+          "gatePerSec": 85239.22922427207
+        },
+        {
+          "loadAtStart": 20.28271484375,
+          "idle": {
+            "rssMB": 7.203125,
+            "footprintMB": 2.4535140991210938
+          },
+          "read": {
+            "perSec": 11121.486036504328,
+            "ms": 179.83208300000115,
+            "bodyBytes": 7441,
+            "p50": 1.1908329999932903,
+            "p95": 3.0143329999991693,
+            "p99": 3.9546249999984866
+          },
+          "write": {
+            "perSec": 5945.477050274077,
+            "ms": 84.09754100000282,
+            "bodyBytes": 28,
+            "p50": 1.1807079999998678,
+            "p95": 20.36191699999472,
+            "p99": 24.140584000000672,
+            "allDeliveredMs": 87.0390625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.058124999995925464,
+            "p95": 0.16041699999914272,
+            "p99": 0.2843330000032438
+          },
+          "exec": {
+            "medianMs": 4.296458000000712,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 10.875,
+            "footprintMB": 5.547309875488281
+          },
+          "exit": 0,
+          "gatePerSec": 63280.45765945739
+        }
+      ],
+      "idleRssMB": {
+        "median": 7.171875,
+        "min": 7.09375,
+        "max": 7.234375,
+        "runs": [
+          7.109375,
+          7.09375,
+          7.125,
+          7.171875,
+          7.125,
+          7.15625,
+          7.203125,
+          7.234375,
+          7.171875,
+          7.21875,
+          7.1875,
+          7.1875,
+          7.15625,
+          7.15625,
+          7.203125
+        ]
+      },
+      "idleFootprintMB": {
+        "median": 2.4379119873046875,
+        "min": 2.3441390991210938,
+        "max": 2.5160598754882812,
+        "runs": [
+          2.3597640991210938,
+          2.3441390991210938,
+          2.3910369873046875,
+          2.4379119873046875,
+          2.3753890991210938,
+          2.4222869873046875,
+          2.4691619873046875,
+          2.5160598754882812,
+          2.4379119873046875,
+          2.4847869873046875,
+          2.4535369873046875,
+          2.4535369873046875,
+          2.4222869873046875,
+          2.4379348754882812,
+          2.4535140991210938
+        ]
+      },
+      "activeRssMB": {
+        "median": 10.90625,
+        "min": 10.640625,
+        "max": 11.671875,
+        "runs": [
+          11.390625,
+          11.5625,
+          10.6875,
+          10.75,
+          10.640625,
+          11.28125,
+          11.46875,
+          10.90625,
+          10.90625,
+          10.765625,
+          11.046875,
+          10.890625,
+          10.71875,
+          11.671875,
+          10.875
+        ]
+      },
+      "activeFootprintMB": {
+        "median": 5.578559875488281,
+        "min": 5.312934875488281,
+        "max": 6.344184875488281,
+        "runs": [
+          6.062934875488281,
+          6.234809875488281,
+          5.359809875488281,
+          5.422309875488281,
+          5.312934875488281,
+          5.953559875488281,
+          6.141059875488281,
+          5.578559875488281,
+          5.578559875488281,
+          5.4222869873046875,
+          5.719184875488281,
+          5.562934875488281,
+          5.391059875488281,
+          6.344184875488281,
+          5.547309875488281
+        ]
+      },
+      "readPerSec": {
+        "median": 18684.01477438449,
+        "min": 11121.486036504328,
+        "max": 20794.073688998717,
+        "runs": [
+          19671.591049496918,
+          20100.527764482118,
+          20794.073688998717,
+          17008.82758151477,
+          19663.69361778717,
+          19852.725927668987,
+          20301.17647956851,
+          16808.9414693497,
+          12131.796783038179,
+          18025.068417977633,
+          18684.01477438449,
+          16490.844579924757,
+          18829.3111178844,
+          18647.51877280708,
+          11121.486036504328
+        ]
+      },
+      "readP50": {
+        "median": 0.7876659999965341,
+        "min": 0.7052080000003116,
+        "max": 1.1908329999932903,
+        "runs": [
+          0.7538329999997586,
+          0.7326249999996435,
+          0.7052080000003116,
+          0.7622499999997672,
+          0.7561249999998836,
+          0.7472079999988637,
+          0.7298340000015742,
+          0.796291000000565,
+          1.0525830000005953,
+          0.8240829999995185,
+          0.8013749999990978,
+          0.8096660000010161,
+          0.7876659999965341,
+          0.8014160000020638,
+          1.1908329999932903
+        ]
+      },
+      "readP95": {
+        "median": 1.5335830000003625,
+        "min": 1.3756669999993392,
+        "max": 3.0143329999991693,
+        "runs": [
+          1.4635419999999613,
+          1.441041000000041,
+          1.3756669999993392,
+          1.7218339999999444,
+          1.4521249999997963,
+          1.4490420000001905,
+          1.422500000000582,
+          1.6301250000014988,
+          2.6800829999992857,
+          1.5978329999998095,
+          1.5335830000003625,
+          1.7255419999964943,
+          1.5282090000036987,
+          1.5513330000030692,
+          3.0143329999991693
+        ]
+      },
+      "readP99": {
+        "median": 1.6675840000025346,
+        "min": 1.5303750000002765,
+        "max": 3.9546249999984866,
+        "runs": [
+          1.5817080000001624,
+          1.5376670000000559,
+          1.5360420000006343,
+          2.5503749999998035,
+          1.6086250000007567,
+          1.5905000000002474,
+          1.5303750000002765,
+          2.4893749999991996,
+          3.9372500000026776,
+          1.7694999999985157,
+          1.7046670000017912,
+          2.9061670000010054,
+          1.6421669999981532,
+          1.6675840000025346,
+          3.9546249999984866
+        ]
+      },
+      "writePerSec": {
+        "median": 6589.684478922053,
+        "min": 2523.928953964291,
+        "max": 8252.680573808899,
+        "runs": [
+          8059.863247977861,
+          8252.680573808899,
+          8097.3080062278805,
+          6584.329624709627,
+          6589.684478922053,
+          7667.084987935023,
+          7821.681309506032,
+          5604.35497836476,
+          2523.928953964291,
+          6043.081125342661,
+          5394.359099270118,
+          3840.1339340408695,
+          7564.36804432743,
+          7987.555388703782,
+          5945.477050274077
+        ]
+      },
+      "writeP50": {
+        "median": 0.9704579999997804,
+        "min": 0.8269580000001042,
+        "max": 2.773833999999624,
+        "runs": [
+          0.8505000000000109,
+          0.8269580000001042,
+          0.8675410000005286,
+          0.9993330000006608,
+          0.973374999999578,
+          0.8782090000004246,
+          0.8503330000003189,
+          1.3751250000004802,
+          2.773833999999624,
+          0.9704579999997804,
+          1.3282910000016273,
+          1.5421249999999418,
+          0.8886249999995925,
+          0.8742500000007567,
+          1.1807079999998678
+        ]
+      },
+      "writeP99": {
+        "median": 20.586083000000144,
+        "min": 16.47020799999882,
+        "max": 56.39916600000288,
+        "runs": [
+          17.730458,
+          17.330249999999978,
+          17.81475000000046,
+          20.586083000000144,
+          22.674708000000464,
+          20.00312500000109,
+          18.08374999999978,
+          25.20866600000045,
+          56.39916600000288,
+          25.4207920000008,
+          24.342584000001807,
+          28.38520900000003,
+          17.60858300000109,
+          16.47020799999882,
+          24.140584000000672
+        ]
+      },
+      "allDeliveredMs": {
+        "median": 78.24609375,
+        "min": 62.984130859375,
+        "max": 203.1015625,
+        "runs": [
+          64.26318359375,
+          62.984130859375,
+          64.0048828125,
+          78.435302734375,
+          78.24609375,
+          67.336669921875,
+          66.095458984375,
+          90.79345703125,
+          203.1015625,
+          85.03662109375,
+          95.884765625,
+          131.966796875,
+          68.506103515625,
+          64.580078125,
+          87.0390625
+        ]
+      },
+      "deliveredPerSec": {
+        "median": 383405.72113224503,
+        "min": 147709.35107897065,
+        "max": 476310.45456483564,
+        "runs": [
+          466830.28014375694,
+          476310.45456483564,
+          468714.2399414107,
+          382480.8339377037,
+          383405.72113224503,
+          445522.4773486192,
+          453888.9730244859,
+          330420.2855683132,
+          147709.35107897065,
+          352789.1820504723,
+          312875.56270751427,
+          227329.9095712404,
+          437917.18489955494,
+          464539.5433237562,
+          344672.8300870658
+        ]
+      },
+      "pingP50": {
+        "median": 0.03870900000038091,
+        "min": 0.026875000000472937,
+        "max": 0.11479099999996834,
+        "runs": [
+          0.03958299999976589,
+          0.03770799999983865,
+          0.026875000000472937,
+          0.029583000000457105,
+          0.031833999999435036,
+          0.03712499999892316,
+          0.03574999999909778,
+          0.04212499999994179,
+          0.11479099999996834,
+          0.04404200000135461,
+          0.042666000001190696,
+          0.03254200000083074,
+          0.040374999996856786,
+          0.03870900000038091,
+          0.058124999995925464
+        ]
+      },
+      "pingP99": {
+        "median": 0.09787500000311411,
+        "min": 0.06566699999893899,
+        "max": 2.0947919999998703,
+        "runs": [
+          0.08720900000025722,
+          0.07054199999993216,
+          0.17529199999989942,
+          0.08745799999996962,
+          0.26274999999986903,
+          0.07054199999947741,
+          0.06566699999893899,
+          2.0947919999998703,
+          1.3360839999986638,
+          0.09787500000311411,
+          0.1389999999992142,
+          0.21774999999979627,
+          0.07137499999953434,
+          0.07641700000385754,
+          0.2843330000032438
+        ]
+      },
+      "execMs": {
+        "median": 1.9838749999980791,
+        "min": 1.8775209999998879,
+        "max": 5.645062500001586,
+        "runs": [
+          1.8775209999998879,
+          1.9592084999999315,
+          1.9115624999999454,
+          2.3310835000002044,
+          2.117500000000291,
+          1.951833500000248,
+          1.8836664999989807,
+          4.493853999999374,
+          5.645062500001586,
+          2.217228999999861,
+          1.9622920000001614,
+          2.3078129999994417,
+          1.9838749999980791,
+          1.9118334999984654,
+          4.296458000000712
+        ]
+      },
+      "broadcastDeliveries": 450000
+    },
+    "node": {
+      "cleanBuildS": null,
+      "sizeBytes": {
+        "total": 111692977,
+        "runtime": 111673840,
+        "scripts": 19137
+      },
+      "oneLineCheckMs": {
+        "median": 28.533416999998735,
+        "min": 27.60187500000029,
+        "max": 31.044666000001598,
+        "runs": [
+          29.447375000003376,
+          28.486417000000074,
+          31.044666000001598,
+          28.533416999998735,
+          27.60187500000029
+        ]
+      },
+      "linesOfCode": 468,
+      "smoke": {
+        "passed": 42,
+        "total": 42,
+        "checks": [
+          {
+            "name": "GET /health without a token is 200",
+            "pass": true
+          },
+          {
+            "name": "401 GET /v1/panes with no token",
+            "pass": true
+          },
+          {
+            "name": "401 GET /v1/panes with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes with no token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes/a/rename with no token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes/a/rename with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes/a/messages with no token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/panes/a/messages with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 GET /v1/panes/a/messages with no token",
+            "pass": true
+          },
+          {
+            "name": "401 GET /v1/panes/a/messages with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/exec with no token",
+            "pass": true
+          },
+          {
+            "name": "401 POST /v1/exec with wrong token",
+            "pass": true
+          },
+          {
+            "name": "401 /ws with no token",
+            "pass": true
+          },
+          {
+            "name": "401 /ws with a wrong token",
+            "pass": true
+          },
+          {
+            "name": "POST /v1/panes is 201",
+            "pass": true
+          },
+          {
+            "name": "pane text round trips, status idle",
+            "pass": true
+          },
+          {
+            "name": "POST /v1/panes again (duplicate) is 409",
+            "pass": true
+          },
+          {
+            "name": "POST second pane is 201",
+            "pass": true
+          },
+          {
+            "name": "POST rename is 200",
+            "pass": true
+          },
+          {
+            "name": "rename answers paneId and title",
+            "pass": true
+          },
+          {
+            "name": "POST rename of a missing pane is 404",
+            "pass": true
+          },
+          {
+            "name": "GET /v1/panes is 200",
+            "pass": true
+          },
+          {
+            "name": "panes are newest first",
+            "pass": true
+          },
+          {
+            "name": "60 messages get rising ids",
+            "pass": true
+          },
+          {
+            "name": "POST message is 201",
+            "pass": true
+          },
+          {
+            "name": "POST message to a missing pane is 404",
+            "pass": true
+          },
+          {
+            "name": "GET messages is 200",
+            "pass": true
+          },
+          {
+            "name": "default limit is 50, newest kept",
+            "pass": true
+          },
+          {
+            "name": "GET messages?limit=5 is 200",
+            "pass": true
+          },
+          {
+            "name": "limit=5 gives the latest five",
+            "pass": true
+          },
+          {
+            "name": "POST /v1/exec seq 1 200 is 200",
+            "pass": true
+          },
+          {
+            "name": "exec reports 200 lines, 692 bytes",
+            "pass": true
+          },
+          {
+            "name": "exec refuses other programs",
+            "pass": true
+          },
+          {
+            "name": "all 60 clients got 264 events in the same order",
+            "pass": true
+          },
+          {
+            "name": "exec lines arrive in order",
+            "pass": true
+          },
+          {
+            "name": "ping gets a matching pong",
+            "pass": true
+          },
+          {
+            "name": "SIGTERM exits with 0",
+            "pass": true
+          },
+          {
+            "name": "same data after a restart",
+            "pass": true
+          },
+          {
+            "name": "same data after kill -9",
+            "pass": true
+          },
+          {
+            "name": "the file is in WAL mode",
+            "pass": true
+          },
+          {
+            "name": "sqlite3 integrity_check is ok",
+            "pass": true
+          }
+        ],
+        "shapes": {
+          "GET /health without a token": {
+            "engine": "string",
+            "ok": "boolean",
+            "uptime_ms": "number"
+          },
+          "POST /v1/panes": {
+            "ok": "boolean",
+            "pane": {
+              "cwd": "string",
+              "id": "string",
+              "status": "string",
+              "title": "string",
+              "updated_at": "number",
+              "workspace_id": "string"
+            }
+          },
+          "POST /v1/panes again (duplicate)": {
+            "error": "string",
+            "ok": "boolean"
+          },
+          "POST second pane": {
+            "ok": "boolean",
+            "pane": {
+              "cwd": "string",
+              "id": "string",
+              "status": "string",
+              "title": "string",
+              "updated_at": "number",
+              "workspace_id": "string"
+            }
+          },
+          "POST rename": {
+            "ok": "boolean",
+            "paneId": "string",
+            "title": "string"
+          },
+          "POST rename of a missing pane": {
+            "error": "string",
+            "ok": "boolean"
+          },
+          "GET /v1/panes": {
+            "ok": "boolean",
+            "panes": [
+              {
+                "cwd": "string",
+                "id": "string",
+                "status": "string",
+                "title": "string",
+                "updated_at": "number",
+                "workspace_id": "string"
+              }
+            ]
+          },
+          "POST message": {
+            "messageId": "number",
+            "ok": "boolean"
+          },
+          "POST message to a missing pane": {
+            "error": "string",
+            "ok": "boolean"
+          },
+          "GET messages": {
+            "messages": [
+              {
+                "body": "string",
+                "created_at": "number",
+                "id": "number",
+                "pane_id": "string",
+                "role": "string"
+              }
+            ],
+            "ok": "boolean"
+          },
+          "GET messages?limit=5": {
+            "messages": [
+              {
+                "body": "string",
+                "created_at": "number",
+                "id": "number",
+                "pane_id": "string",
+                "role": "string"
+              }
+            ],
+            "ok": "boolean"
+          },
+          "POST /v1/exec seq 1 200": {
+            "bytes": "number",
+            "lines": "number",
+            "ok": "boolean"
+          },
+          "event pane_created": {
+            "pane": {
+              "cwd": "string",
+              "id": "string",
+              "status": "string",
+              "title": "string",
+              "updated_at": "number",
+              "workspace_id": "string"
+            },
+            "type": "string"
+          },
+          "event pane_renamed": {
+            "paneId": "string",
+            "title": "string",
+            "type": "string",
+            "updatedAt": "number"
+          },
+          "event pane_message": {
+            "message": {
+              "body": "string",
+              "created_at": "number",
+              "id": "number",
+              "pane_id": "string",
+              "role": "string"
+            },
+            "paneId": "string",
+            "type": "string"
+          },
+          "event exec_chunk": {
+            "execId": "number",
+            "line": "string",
+            "seq": "number",
+            "type": "string"
+          }
+        }
+      },
+      "coldStartMs": {
+        "median": 55.12968749999996,
+        "min": 52.09550000000013,
+        "max": 56.628333,
+        "runs": [
+          55.161832999999945,
+          54.269750000000045,
+          55.44087499999989,
+          56.419415999999956,
+          56.628333,
+          55.097541999999976,
+          52.09550000000013,
+          52.933500000000095,
+          53.794832999999926,
+          55.81691599999999
+        ]
+      },
+      "passes": [
+        {
+          "loadAtStart": 29.20166015625,
+          "idle": {
+            "rssMB": 53.296875,
+            "footprintMB": 20.00274658203125
+          },
+          "read": {
+            "perSec": 10191.807732199402,
+            "ms": 196.2360410000001,
+            "bodyBytes": 7441,
+            "p50": 1.4328340000001845,
+            "p95": 2.823291000000154,
+            "p99": 3.2841669999997976
+          },
+          "write": {
+            "perSec": 3074.778603333974,
+            "ms": 162.61333399999967,
+            "bodyBytes": 28,
+            "p50": 5.2197909999999865,
+            "p95": 6.421207999999751,
+            "p99": 7.013542000000143,
+            "allDeliveredMs": 165.028076171875,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.054874999999810825,
+            "p95": 0.08058400000027177,
+            "p99": 0.09933399999999892
+          },
+          "exec": {
+            "medianMs": 2.498854500000107,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 77.375,
+            "footprintMB": 40.52045440673828
+          },
+          "exit": 0,
+          "gatePerSec": 76845.9826687716
+        },
+        {
+          "loadAtStart": 29.20166015625,
+          "idle": {
+            "rssMB": 53.546875,
+            "footprintMB": 20.221450805664062
+          },
+          "read": {
+            "perSec": 10203.921077078565,
+            "ms": 196.00308399999994,
+            "bodyBytes": 7441,
+            "p50": 1.4188329999997222,
+            "p95": 2.7917499999994106,
+            "p99": 3.2559170000004087
+          },
+          "write": {
+            "perSec": 3057.991755654221,
+            "ms": 163.5060000000003,
+            "bodyBytes": 28,
+            "p50": 5.2048339999992095,
+            "p95": 6.069542000000183,
+            "p99": 6.995624999999563,
+            "allDeliveredMs": 166.302734375,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.05587500000001455,
+            "p95": 0.0851249999996071,
+            "p99": 0.11120800000026065
+          },
+          "exec": {
+            "medianMs": 2.5612715000002026,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 78.546875,
+            "footprintMB": 41.754920959472656
+          },
+          "exit": 0,
+          "gatePerSec": 90050.88144954648
+        },
+        {
+          "loadAtStart": 29.20166015625,
+          "idle": {
+            "rssMB": 53.296875,
+            "footprintMB": 20.018394470214844
+          },
+          "read": {
+            "perSec": 9962.476729895945,
+            "ms": 200.75329199999942,
+            "bodyBytes": 7441,
+            "p50": 1.4086669999996957,
+            "p95": 2.829957999999351,
+            "p99": 4.338082999999642
+          },
+          "write": {
+            "perSec": 3075.713290053177,
+            "ms": 162.5639169999995,
+            "bodyBytes": 28,
+            "p50": 5.085000000000036,
+            "p95": 5.931042000000161,
+            "p99": 7.013417000000118,
+            "allDeliveredMs": 165.420166015625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.05166600000029575,
+            "p95": 0.07395900000028632,
+            "p99": 0.09620799999993324
+          },
+          "exec": {
+            "medianMs": 2.432062500000029,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 77.984375,
+            "footprintMB": 41.145477294921875
+          },
+          "exit": 0,
+          "gatePerSec": 89457.44062262391
+        },
+        {
+          "loadAtStart": 27.10302734375,
+          "idle": {
+            "rssMB": 53.375,
+            "footprintMB": 20.096519470214844
+          },
+          "read": {
+            "perSec": 9466.385751669452,
+            "ms": 211.27387500000077,
+            "bodyBytes": 7441,
+            "p50": 1.4712090000011813,
+            "p95": 2.965374999999767,
+            "p99": 3.6108340000009775
+          },
+          "write": {
+            "perSec": 2290.8768381955774,
+            "ms": 218.25704099999894,
+            "bodyBytes": 28,
+            "p50": 6.366959000000861,
+            "p95": 11.091290999998819,
+            "p99": 16.50183300000026,
+            "allDeliveredMs": 220.523681640625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.05254099999910977,
+            "p95": 0.08487500000046566,
+            "p99": 0.10895799999889277
+          },
+          "exec": {
+            "medianMs": 3.0567709999995714,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 78.90625,
+            "footprintMB": 42.09864807128906
+          },
+          "exit": 0,
+          "gatePerSec": 62319.29158171372
+        },
+        {
+          "loadAtStart": 27.10302734375,
+          "idle": {
+            "rssMB": 53.4375,
+            "footprintMB": 20.174667358398438
+          },
+          "read": {
+            "perSec": 9782.275120070584,
+            "ms": 204.45141599999988,
+            "bodyBytes": 7441,
+            "p50": 1.4622090000011667,
+            "p95": 2.9066669999992882,
+            "p99": 3.626125000000684
+          },
+          "write": {
+            "perSec": 3055.235604493634,
+            "ms": 163.65350000000035,
+            "bodyBytes": 28,
+            "p50": 5.221666000001278,
+            "p95": 6.176165999999284,
+            "p99": 6.530249999999796,
+            "allDeliveredMs": 166.248779296875,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.05837500000052387,
+            "p95": 0.08062500000050932,
+            "p99": 0.10008300000117742
+          },
+          "exec": {
+            "medianMs": 2.9179999999996653,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 77.5,
+            "footprintMB": 40.64545440673828
+          },
+          "exit": 0,
+          "gatePerSec": 71967.68650875753
+        },
+        {
+          "loadAtStart": 25.6533203125,
+          "idle": {
+            "rssMB": 53.171875,
+            "footprintMB": 19.862098693847656
+          },
+          "read": {
+            "perSec": 10109.909425372069,
+            "ms": 197.82570899999882,
+            "bodyBytes": 7441,
+            "p50": 1.4017500000009022,
+            "p95": 2.7982499999998254,
+            "p99": 3.2669170000008307
+          },
+          "write": {
+            "perSec": 2993.8297109780083,
+            "ms": 167.01016700000037,
+            "bodyBytes": 28,
+            "p50": 5.360042000000249,
+            "p95": 6.531083999998373,
+            "p99": 7.162790999998833,
+            "allDeliveredMs": 168.884033203125,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.05079200000000128,
+            "p95": 0.1306250000016007,
+            "p99": 0.2660420000011072
+          },
+          "exec": {
+            "medianMs": 3.0299375000004147,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 77.65625,
+            "footprintMB": 40.80170440673828
+          },
+          "exit": 0,
+          "gatePerSec": 74342.07449922875
+        },
+        {
+          "loadAtStart": 25.6533203125,
+          "idle": {
+            "rssMB": 53.359375,
+            "footprintMB": 20.080894470214844
+          },
+          "read": {
+            "perSec": 3189.6809534225504,
+            "ms": 627.0219590000015,
+            "bodyBytes": 7441,
+            "p50": 2.1697080000012647,
+            "p95": 18.57154199999968,
+            "p99": 66.43516600000112
+          },
+          "write": {
+            "perSec": 1165.5390903500281,
+            "ms": 428.9860410000001,
+            "bodyBytes": 28,
+            "p50": 8.58929199999875,
+            "p95": 54.70766700000058,
+            "p99": 69.41949999999997,
+            "allDeliveredMs": 432.833251953125,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.11108299999978044,
+            "p95": 1.7124170000006416,
+            "p99": 4.352375000000393
+          },
+          "exec": {
+            "medianMs": 4.673249999998916,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 70.21875,
+            "footprintMB": 39.66094207763672
+          },
+          "exit": 0,
+          "gatePerSec": 68607.39845032738
+        },
+        {
+          "loadAtStart": 25.2001953125,
+          "idle": {
+            "rssMB": 53.40625,
+            "footprintMB": 20.080825805664062
+          },
+          "read": {
+            "perSec": 9174.059429556934,
+            "ms": 218.00600000000122,
+            "bodyBytes": 7441,
+            "p50": 1.5853749999987485,
+            "p95": 3.181625000001077,
+            "p99": 3.775540999999066
+          },
+          "write": {
+            "perSec": 2087.7473270226556,
+            "ms": 239.49258299999929,
+            "bodyBytes": 28,
+            "p50": 7.159874999997555,
+            "p95": 10.453165999999328,
+            "p99": 15.626540999997815,
+            "allDeliveredMs": 242.5810546875,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.07374999999956344,
+            "p95": 0.15616699999736738,
+            "p99": 0.3049170000012964
+          },
+          "exec": {
+            "medianMs": 3.4255414999988716,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 78.171875,
+            "footprintMB": 41.2703857421875
+          },
+          "exit": 0,
+          "gatePerSec": 69025.31934995433
+        },
+        {
+          "loadAtStart": 24.06298828125,
+          "idle": {
+            "rssMB": 53.3125,
+            "footprintMB": 20.034019470214844
+          },
+          "read": {
+            "perSec": 1866.5987737405515,
+            "ms": 1071.4675419999985,
+            "bodyBytes": 7441,
+            "p50": 5.080083000000741,
+            "p95": 26.024500000003172,
+            "p99": 56.445583000000624
+          },
+          "write": {
+            "perSec": 1129.1052856805748,
+            "ms": 442.8284999999996,
+            "bodyBytes": 28,
+            "p50": 11.15691599999991,
+            "p95": 27.024375000000873,
+            "p99": 85.05708300000333,
+            "allDeliveredMs": 445.9228515625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.0861670000012964,
+            "p95": 0.1883750000015425,
+            "p99": 0.5210839999999735
+          },
+          "exec": {
+            "medianMs": 5.2459375000016735,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 68.625,
+            "footprintMB": 41.520729064941406
+          },
+          "exit": 0,
+          "gatePerSec": 65823.30556412315
+        },
+        {
+          "loadAtStart": 23.2568359375,
+          "idle": {
+            "rssMB": 53.375,
+            "footprintMB": 20.096519470214844
+          },
+          "read": {
+            "perSec": 9872.449970236805,
+            "ms": 202.5839589999996,
+            "bodyBytes": 7441,
+            "p50": 1.4302080000015849,
+            "p95": 2.795249999999214,
+            "p99": 3.4112500000010186
+          },
+          "write": {
+            "perSec": 2723.2330684849403,
+            "ms": 183.60529099999985,
+            "bodyBytes": 28,
+            "p50": 5.640957999999955,
+            "p95": 7.371624999999767,
+            "p99": 8.418083000000479,
+            "allDeliveredMs": 185.4189453125,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.05516600000191829,
+            "p95": 0.09491600000183098,
+            "p99": 0.13100000000122236
+          },
+          "exec": {
+            "medianMs": 2.8219795000004524,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 79.15625,
+            "footprintMB": 42.34864807128906
+          },
+          "exit": 0,
+          "gatePerSec": 67016.36026842664
+        },
+        {
+          "loadAtStart": 23.2568359375,
+          "idle": {
+            "rssMB": 53.359375,
+            "footprintMB": 20.080894470214844
+          },
+          "read": {
+            "perSec": 9602.102829792986,
+            "ms": 208.28770900000018,
+            "bodyBytes": 7441,
+            "p50": 1.449333000000479,
+            "p95": 2.93095799999719,
+            "p99": 3.728458999998111
+          },
+          "write": {
+            "perSec": 2786.8375854965843,
+            "ms": 179.41483300000255,
+            "bodyBytes": 28,
+            "p50": 5.598666999998386,
+            "p95": 6.639125000001513,
+            "p99": 6.901792000000569,
+            "allDeliveredMs": 181.524169921875,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.0752909999973781,
+            "p95": 0.10383400000137044,
+            "p99": 0.11204200000065612
+          },
+          "exec": {
+            "medianMs": 3.068687499999214,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 77.703125,
+            "footprintMB": 40.83293151855469
+          },
+          "exit": 0,
+          "gatePerSec": 55555.4922840181
+        },
+        {
+          "loadAtStart": 23.2568359375,
+          "idle": {
+            "rssMB": 53.359375,
+            "footprintMB": 20.049598693847656
+          },
+          "read": {
+            "perSec": 9256.746866735759,
+            "ms": 216.05862500000148,
+            "bodyBytes": 7441,
+            "p50": 1.4819159999969997,
+            "p95": 2.8918329999978596,
+            "p99": 3.725124999997206
+          },
+          "write": {
+            "perSec": 2448.0708119954106,
+            "ms": 204.24245800000062,
+            "bodyBytes": 28,
+            "p50": 6.335833000001003,
+            "p95": 8.201833999999508,
+            "p99": 8.56904200000281,
+            "allDeliveredMs": 206.947265625,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.05704100000002654,
+            "p95": 0.0884169999990263,
+            "p99": 0.10399999999935972
+          },
+          "exec": {
+            "medianMs": 2.628896000000168,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 77.34375,
+            "footprintMB": 40.4422607421875
+          },
+          "exit": 0,
+          "gatePerSec": 70510.0520892994
+        },
+        {
+          "loadAtStart": 21.87451171875,
+          "idle": {
+            "rssMB": 53.328125,
+            "footprintMB": 20.049644470214844
+          },
+          "read": {
+            "perSec": 9758.793130053486,
+            "ms": 204.94337500000256,
+            "bodyBytes": 7441,
+            "p50": 1.4790839999986929,
+            "p95": 2.86804100000154,
+            "p99": 3.565667000002577
+          },
+          "write": {
+            "perSec": 2799.239907831722,
+            "ms": 178.61991700000362,
+            "bodyBytes": 28,
+            "p50": 5.630834000003233,
+            "p95": 6.427499999997963,
+            "p99": 9.224457999996957,
+            "allDeliveredMs": 180.580810546875,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.05625000000145519,
+            "p95": 0.08679199999460252,
+            "p99": 0.10137499999837019
+          },
+          "exec": {
+            "medianMs": 2.537729499999841,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 77.359375,
+            "footprintMB": 40.442237854003906
+          },
+          "exit": 0,
+          "gatePerSec": 72612.1942813355
+        },
+        {
+          "loadAtStart": 21.87451171875,
+          "idle": {
+            "rssMB": 53.328125,
+            "footprintMB": 20.049644470214844
+          },
+          "read": {
+            "perSec": 10059.529377593019,
+            "ms": 198.81645800000115,
+            "bodyBytes": 7441,
+            "p50": 1.4006250000020373,
+            "p95": 2.8256670000046142,
+            "p99": 3.4155830000017886
+          },
+          "write": {
+            "perSec": 2849.420926432119,
+            "ms": 175.47425000000658,
+            "bodyBytes": 28,
+            "p50": 5.575124999995751,
+            "p95": 6.260708000001614,
+            "p99": 6.5379160000011325,
+            "allDeliveredMs": 177.3955078125,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.060125000003608875,
+            "p95": 0.08837499999935972,
+            "p99": 0.0985419999997248
+          },
+          "exec": {
+            "medianMs": 2.604104500001995,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 78.484375,
+            "footprintMB": 41.62982940673828
+          },
+          "exit": 0,
+          "gatePerSec": 73009.02117719442
+        },
+        {
+          "loadAtStart": 20.28271484375,
+          "idle": {
+            "rssMB": 53.21875,
+            "footprintMB": 19.955917358398438
+          },
+          "read": {
+            "perSec": 9718.174966779965,
+            "ms": 205.79995800000324,
+            "bodyBytes": 7441,
+            "p50": 1.436874999999418,
+            "p95": 2.9239589999997406,
+            "p99": 3.6905420000039157
+          },
+          "write": {
+            "perSec": 1951.7079152002211,
+            "ms": 256.18587500000285,
+            "bodyBytes": 28,
+            "p50": 7.295540999999503,
+            "p95": 13.496125000005122,
+            "p99": 15.317708999995375,
+            "allDeliveredMs": 258.139404296875,
+            "delivery": {
+              "clients": 60,
+              "stillOpen": 60,
+              "deliveries": 30000,
+              "perClient": [
+                500
+              ],
+              "identicalOrder": true,
+              "expected": 30000,
+              "uniqueIds": 500,
+              "inCommitOrder": true
+            }
+          },
+          "ping": {
+            "p50": 0.04812500000116415,
+            "p95": 0.08279200000106357,
+            "p99": 0.10174999999435386
+          },
+          "exec": {
+            "medianMs": 2.8909789999997884,
+            "deliveries": 240000
+          },
+          "active": {
+            "rssMB": 77.21875,
+            "footprintMB": 40.36420440673828
+          },
+          "exit": 0,
+          "gatePerSec": 74755.52606864758
+        }
+      ],
+      "idleRssMB": {
+        "median": 53.359375,
+        "min": 53.171875,
+        "max": 53.546875,
+        "runs": [
+          53.296875,
+          53.546875,
+          53.296875,
+          53.375,
+          53.4375,
+          53.171875,
+          53.359375,
+          53.40625,
+          53.3125,
+          53.375,
+          53.359375,
+          53.359375,
+          53.328125,
+          53.328125,
+          53.21875
+        ]
+      },
+      "idleFootprintMB": {
+        "median": 20.049644470214844,
+        "min": 19.862098693847656,
+        "max": 20.221450805664062,
+        "runs": [
+          20.00274658203125,
+          20.221450805664062,
+          20.018394470214844,
+          20.096519470214844,
+          20.174667358398438,
+          19.862098693847656,
+          20.080894470214844,
+          20.080825805664062,
+          20.034019470214844,
+          20.096519470214844,
+          20.080894470214844,
+          20.049598693847656,
+          20.049644470214844,
+          20.049644470214844,
+          19.955917358398438
+        ]
+      },
+      "activeRssMB": {
+        "median": 77.65625,
+        "min": 68.625,
+        "max": 79.15625,
+        "runs": [
+          77.375,
+          78.546875,
+          77.984375,
+          78.90625,
+          77.5,
+          77.65625,
+          70.21875,
+          78.171875,
+          68.625,
+          79.15625,
+          77.703125,
+          77.34375,
+          77.359375,
+          78.484375,
+          77.21875
+        ]
+      },
+      "activeFootprintMB": {
+        "median": 40.83293151855469,
+        "min": 39.66094207763672,
+        "max": 42.34864807128906,
+        "runs": [
+          40.52045440673828,
+          41.754920959472656,
+          41.145477294921875,
+          42.09864807128906,
+          40.64545440673828,
+          40.80170440673828,
+          39.66094207763672,
+          41.2703857421875,
+          41.520729064941406,
+          42.34864807128906,
+          40.83293151855469,
+          40.4422607421875,
+          40.442237854003906,
+          41.62982940673828,
+          40.36420440673828
+        ]
+      },
+      "readPerSec": {
+        "median": 9758.793130053486,
+        "min": 1866.5987737405515,
+        "max": 10203.921077078565,
+        "runs": [
+          10191.807732199402,
+          10203.921077078565,
+          9962.476729895945,
+          9466.385751669452,
+          9782.275120070584,
+          10109.909425372069,
+          3189.6809534225504,
+          9174.059429556934,
+          1866.5987737405515,
+          9872.449970236805,
+          9602.102829792986,
+          9256.746866735759,
+          9758.793130053486,
+          10059.529377593019,
+          9718.174966779965
+        ]
+      },
+      "readP50": {
+        "median": 1.449333000000479,
+        "min": 1.4006250000020373,
+        "max": 5.080083000000741,
+        "runs": [
+          1.4328340000001845,
+          1.4188329999997222,
+          1.4086669999996957,
+          1.4712090000011813,
+          1.4622090000011667,
+          1.4017500000009022,
+          2.1697080000012647,
+          1.5853749999987485,
+          5.080083000000741,
+          1.4302080000015849,
+          1.449333000000479,
+          1.4819159999969997,
+          1.4790839999986929,
+          1.4006250000020373,
+          1.436874999999418
+        ]
+      },
+      "readP95": {
+        "median": 2.8918329999978596,
+        "min": 2.7917499999994106,
+        "max": 26.024500000003172,
+        "runs": [
+          2.823291000000154,
+          2.7917499999994106,
+          2.829957999999351,
+          2.965374999999767,
+          2.9066669999992882,
+          2.7982499999998254,
+          18.57154199999968,
+          3.181625000001077,
+          26.024500000003172,
+          2.795249999999214,
+          2.93095799999719,
+          2.8918329999978596,
+          2.86804100000154,
+          2.8256670000046142,
+          2.9239589999997406
+        ]
+      },
+      "readP99": {
+        "median": 3.626125000000684,
+        "min": 3.2559170000004087,
+        "max": 66.43516600000112,
+        "runs": [
+          3.2841669999997976,
+          3.2559170000004087,
+          4.338082999999642,
+          3.6108340000009775,
+          3.626125000000684,
+          3.2669170000008307,
+          66.43516600000112,
+          3.775540999999066,
+          56.445583000000624,
+          3.4112500000010186,
+          3.728458999998111,
+          3.725124999997206,
+          3.565667000002577,
+          3.4155830000017886,
+          3.6905420000039157
+        ]
+      },
+      "writePerSec": {
+        "median": 2786.8375854965843,
+        "min": 1129.1052856805748,
+        "max": 3075.713290053177,
+        "runs": [
+          3074.778603333974,
+          3057.991755654221,
+          3075.713290053177,
+          2290.8768381955774,
+          3055.235604493634,
+          2993.8297109780083,
+          1165.5390903500281,
+          2087.7473270226556,
+          1129.1052856805748,
+          2723.2330684849403,
+          2786.8375854965843,
+          2448.0708119954106,
+          2799.239907831722,
+          2849.420926432119,
+          1951.7079152002211
+        ]
+      },
+      "writeP50": {
+        "median": 5.630834000003233,
+        "min": 5.085000000000036,
+        "max": 11.15691599999991,
+        "runs": [
+          5.2197909999999865,
+          5.2048339999992095,
+          5.085000000000036,
+          6.366959000000861,
+          5.221666000001278,
+          5.360042000000249,
+          8.58929199999875,
+          7.159874999997555,
+          11.15691599999991,
+          5.640957999999955,
+          5.598666999998386,
+          6.335833000001003,
+          5.630834000003233,
+          5.575124999995751,
+          7.295540999999503
+        ]
+      },
+      "writeP99": {
+        "median": 8.418083000000479,
+        "min": 6.530249999999796,
+        "max": 85.05708300000333,
+        "runs": [
+          7.013542000000143,
+          6.995624999999563,
+          7.013417000000118,
+          16.50183300000026,
+          6.530249999999796,
+          7.162790999998833,
+          69.41949999999997,
+          15.626540999997815,
+          85.05708300000333,
+          8.418083000000479,
+          6.901792000000569,
+          8.56904200000281,
+          9.224457999996957,
+          6.5379160000011325,
+          15.317708999995375
+        ]
+      },
+      "allDeliveredMs": {
+        "median": 181.524169921875,
+        "min": 165.028076171875,
+        "max": 445.9228515625,
+        "runs": [
+          165.028076171875,
+          166.302734375,
+          165.420166015625,
+          220.523681640625,
+          166.248779296875,
+          168.884033203125,
+          432.833251953125,
+          242.5810546875,
+          445.9228515625,
+          185.4189453125,
+          181.524169921875,
+          206.947265625,
+          180.580810546875,
+          177.3955078125,
+          258.139404296875
+        ]
+      },
+      "deliveredPerSec": {
+        "median": 165267.24795332493,
+        "min": 67276.21133315084,
+        "max": 181787.24915120087,
+        "runs": [
+          181787.24915120087,
+          180393.9070078805,
+          181356.3649619739,
+          136039.81112962417,
+          180452.45280525147,
+          177636.68613904755,
+          69310.75619682044,
+          123670.00398545912,
+          67276.21133315084,
+          161795.76444811947,
+          165267.24795332493,
+          144964.46671763074,
+          166130.60883461163,
+          169113.63974170532,
+          116216.27500735335
+        ]
+      },
+      "pingP50": {
+        "median": 0.05625000000145519,
+        "min": 0.04812500000116415,
+        "max": 0.11108299999978044,
+        "runs": [
+          0.054874999999810825,
+          0.05587500000001455,
+          0.05166600000029575,
+          0.05254099999910977,
+          0.05837500000052387,
+          0.05079200000000128,
+          0.11108299999978044,
+          0.07374999999956344,
+          0.0861670000012964,
+          0.05516600000191829,
+          0.0752909999973781,
+          0.05704100000002654,
+          0.05625000000145519,
+          0.060125000003608875,
+          0.04812500000116415
+        ]
+      },
+      "pingP99": {
+        "median": 0.10895799999889277,
+        "min": 0.09620799999993324,
+        "max": 4.352375000000393,
+        "runs": [
+          0.09933399999999892,
+          0.11120800000026065,
+          0.09620799999993324,
+          0.10895799999889277,
+          0.10008300000117742,
+          0.2660420000011072,
+          4.352375000000393,
+          0.3049170000012964,
+          0.5210839999999735,
+          0.13100000000122236,
+          0.11204200000065612,
+          0.10399999999935972,
+          0.10137499999837019,
+          0.0985419999997248,
+          0.10174999999435386
+        ]
+      },
+      "execMs": {
+        "median": 2.8909789999997884,
+        "min": 2.432062500000029,
+        "max": 5.2459375000016735,
+        "runs": [
+          2.498854500000107,
+          2.5612715000002026,
+          2.432062500000029,
+          3.0567709999995714,
+          2.9179999999996653,
+          3.0299375000004147,
+          4.673249999998916,
+          3.4255414999988716,
+          5.2459375000016735,
+          2.8219795000004524,
+          3.068687499999214,
+          2.628896000000168,
+          2.537729499999841,
+          2.604104500001995,
+          2.8909789999997884
+        ]
+      },
+      "broadcastDeliveries": 450000
+    }
+  },
+  "stages": {
+    "build": {
+      "startedAt": "2026-12-26T03:32:05.701Z",
+      "power": "Now drawing from 'Battery Power'",
+      "loadAverageAtStart": [
+        19.0009765625,
+        46.23828125,
+        58.27978515625
+      ],
+      "finishedAt": "2026-12-26T03:35:50.767Z",
+      "loadAverageAtEnd": [
+        58.42431640625,
+        45.02001953125,
+        54.314453125
+      ]
+    },
+    "check": {
+      "startedAt": "2026-12-26T03:36:00.448Z",
+      "power": "Now drawing from 'Battery Power'",
+      "loadAverageAtStart": [
+        52.38525390625,
+        44.1767578125,
+        53.9072265625
+      ],
+      "finishedAt": "2026-12-26T03:36:37.841Z",
+      "loadAverageAtEnd": [
+        59.2626953125,
+        46.21630859375,
+        54.22216796875
+      ]
+    },
+    "contract": {
+      "startedAt": "2026-12-26T03:36:37.962Z",
+      "power": "Now drawing from 'Battery Power'",
+      "loadAverageAtStart": [
+        59.2626953125,
+        46.21630859375,
+        54.22216796875
+      ],
+      "finishedAt": "2026-12-26T03:36:38.930Z",
+      "loadAverageAtEnd": [
+        60.0419921875,
+        46.59423828125,
+        54.30859375
+      ]
+    },
+    "speed": {
+      "startedAt": "2026-12-26T03:38:03.077Z",
+      "power": "Now drawing from 'Battery Power'",
+      "loadAverageAtStart": [
+        31.2216796875,
+        40.5693359375,
+        51.31103515625
+      ],
+      "finishedAt": "2026-12-26T03:38:40.971Z",
+      "loadAverageAtEnd": [
+        20.28271484375,
+        36.59375,
+        49.35986328125
+      ]
+    },
+    "production": {
+      "startedAt": "2026-12-26T03:37:43.220Z",
+      "power": "Now drawing from 'Battery Power'",
+      "loadAverageAtStart": [
+        35.11328125,
+        41.78173828125,
+        51.97705078125
+      ],
+      "finishedAt": "2026-12-26T03:37:48.554Z",
+      "loadAverageAtEnd": [
+        36.44384765625,
+        41.8662109375,
+        51.888671875
+      ]
+    }
+  },
+  "sameJsonShapes": true,
+  "loadClientCeilingPerSec": {
+    "median": 70094.37997981196,
+    "min": 51387.07592430338,
+    "max": 90050.88144954648,
+    "runs": [
+      80971.11246251909,
+      64873.193180205984,
+      76845.9826687716,
+      74979.14455094254,
+      90050.88144954648,
+      78666.60111116596,
+      89457.44062262391,
+      80206.12975346755,
+      67739.0113437106,
+      77379.0418555637,
+      67008.8787769514,
+      62319.29158171372,
+      79547.50831748969,
+      71967.68650875753,
+      73986.95580374461,
+      74342.07449922875,
+      76279.22743483227,
+      67491.46865653728,
+      76053.57974693281,
+      70094.37997981196,
+      68607.39845032738,
+      62576.184549181926,
+      69025.31934995433,
+      58828.071284917096,
+      65823.30556412315,
+      57126.33131129809,
+      53160.7974842627,
+      60953.00139588523,
+      51387.07592430338,
+      67016.36026842664,
+      68390.68176961399,
+      55555.4922840181,
+      74962.40073385203,
+      70510.0520892994,
+      69653.54535501615,
+      59177.214216075765,
+      59432.93550411904,
+      71750.37956847908,
+      72612.1942813355,
+      85239.22922427207,
+      73009.02117719442,
+      73625.84267077665,
+      74755.52606864758,
+      65430.12883389558,
+      63280.45765945739
+    ]
+  },
+  "production": {
+    "label": "Full production Node bridge",
+    "files": 85,
+    "lines": 47944,
+    "sourceBytes": 2051763,
+    "nodeBinaryBytes": 225204384,
+    "shellNodeBinaryBytes": 111673840,
+    "uptime": "21:37",
+    "rssMB": {
+      "median": 71.1875,
+      "min": 66.078125,
+      "max": 113.421875,
+      "runs": [
+        71.1875,
+        71.75,
+        68.890625,
+        66.078125,
+        113.421875
+      ]
+    },
+    "footprintMB": {
+      "median": 129.6531982421875,
+      "min": 126.2313232421875,
+      "max": 157.93744659423828,
+      "runs": [
+        126.2313232421875,
+        127.8875961303711,
+        129.6531982421875,
+        132.23139190673828,
+        157.93744659423828
+      ]
+    }
+  },
+  "gate": {
+    "quietReqPerSec": 50000,
+    "waitedMs": 4308.981997999987,
+    "busyPasses": 0
+  }
+}
