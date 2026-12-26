@@ -10,69 +10,101 @@
  *
  * Each stage adds its part to results.json. `--quick` shortens a stage and saves nothing.
  *
+ * `--5way` runs the same stages for five bridges (adds C++ built with Clang and with FTLC), writes
+ * results-5way.json instead, uses its own work folder, and adds two stages:
+ *   node run.mjs edit --5way   one-line edits up to a new binary, wall and CPU time
+ *   node run.mjs slow --5way   200 WebSocket clients that stop reading during a burst
+ *
  * Engines run one at a time, each fully stopped before the next. The order rotates every pass so
  * background load on the Mac is shared between them instead of landing on one engine.
  */
-import { execFileSync, fork, spawn, spawnSync } from 'node:child_process';
+import { execFile, execFileSync, fork, spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { loadavg, tmpdir, totalmem } from 'node:os';
+import { cpus, loadavg, tmpdir, totalmem } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HttpConn, load, openWs, openWsOrThrow, percentiles, request, sleep } from './lib/net.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
-const WORK = join(tmpdir(), 'bridge-bench');
+const FIVE = process.argv.includes('--5way');
+const WORK = join(tmpdir(), 'bridge-bench') + (FIVE ? '-5way' : '');
 const BLOOD = join(process.env.HOME, '.blood/bin/blood');
+const FTLC = join(process.env.HOME, '.ftlc/bin/ftlc');
 const QUICK = process.argv.includes('--quick');
 const PORT = Number(process.env.PORT ?? 18790);
 const STAGE = process.argv[2];
 const ONLY = process.env.ENGINE;
 const N = QUICK
-  ? { passes: 1, cold: 2, clean: 1, check: 2 }
-  : { passes: 15, cold: 10, clean: 3, check: 5 };
+  ? { passes: 1, cold: 2, clean: 1, check: 2, edit: 1, slow: 1 }
+  : { passes: 15, cold: 10, clean: 3, check: 5, edit: 5, slow: 5 };
 const READS = 2000, WRITES = 500, CONCURRENCY = 16, SUBSCRIBERS = 60, PINGS = 500, EXECS = 20, PANES = 50, WARMUP = 500;
+const FANOUTS = 200, SLOW_CLIENTS = 200, SLOW_BURSTS = 4, SLOW_LINES = 10_000;
 
 const median = (xs) => { const s = xs.toSorted((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const summary = (runs) => ({ median: median(runs), min: Math.min(...runs), max: Math.max(...runs), runs });
 const out = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8' }).trim();
 const log = (...a) => console.log(new Date().toTimeString().slice(0, 8), `[load ${loadavg()[0].toFixed(1)}]`, ...a);
+/** One clock shared by every process on this Mac. */
+const hrNow = () => Number(process.hrtime.bigint()) / 1e6;
 const rotate = (xs, n) => xs.map((_, i) => xs[(i + n) % xs.length]);
 
 if (STAGE === 'clean') { rmSync(WORK, { recursive: true, force: true }); process.exit(0); }
 mkdirSync(WORK, { recursive: true });
 // Builds and one-line edits happen on copies, so the bridge folders are never touched.
-if (STAGE === 'build' || !existsSync(join(WORK, 'node-bridge'))) for (const name of ['node-bridge', 'rust-bridge', 'blood-bridge']) {
+if (STAGE === 'build' || !existsSync(join(WORK, 'node-bridge'))) for (const name of ['node-bridge', 'rust-bridge', 'blood-bridge', ...(FIVE ? ['cpp-clang-bridge', 'cpp-ftlc-bridge'] : [])]) {
   rmSync(join(WORK, name), { recursive: true, force: true });
-  cpSync(join(ROOT, name), join(WORK, name), { recursive: true, filter: (p) => !/\/(target|build|\.blood|\.git)$/.test(p) });
+  cpSync(join(ROOT, name.replace(/^cpp-.*/, 'cpp-bridge')), join(WORK, name), { recursive: true, filter: (p) => !/\/(target|build|\.blood|\.git)$/.test(p) });
 }
 const dir = (e) => join(WORK, `${e}-bridge`);
 const cargoTarget = (n) => join(WORK, `cargo-target-${n}`);
 const bloodCache = (n) => join(WORK, `blood-cache-${n}`);
 
+/** Wall and CPU (user + system) milliseconds. bash's `time` is used because Node cannot see a child's CPU time. */
 function timed(cmd, args, cwd, env = {}) {
-  const t = performance.now();
-  const r = spawnSync(cmd, args, { cwd, env: { ...process.env, ...env }, encoding: 'utf8' });
-  const ms = performance.now() - t;
+  const r = spawnSync('/bin/bash', ['-c', 'TIMEFORMAT="TIMED %3R %3U %3S"; time "$@"', 'timed', cmd, ...args], { cwd, env: { ...process.env, ...env }, encoding: 'utf8', maxBuffer: 1 << 26 });
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} failed:\n${r.stdout}${r.stderr}`);
-  return ms;
+  const [wall, user, sys] = /^TIMED ([\d.]+) ([\d.]+) ([\d.]+)$/m.exec(r.stderr).slice(1).map(Number);
+  return { ms: wall * 1000, cpuMs: (user + sys) * 1000, load: loadavg()[0] };
 }
 
+const BIN = join(WORK, 'bin');
+const cpp = (compiler) => {
+  const cwd = () => dir(`cpp-${compiler}`);
+  const build = () => timed('make', ['-j10', compiler], cwd());
+  return {
+    prepare: () => rmSync(join(cwd(), 'build'), { recursive: true, force: true }),
+    build, built: () => join(cwd(), `build/bridge-${compiler}`),
+    // Apple's make 3.81 compares whole seconds, so an edit right after a build would go unnoticed.
+    edits: { oneLineBuild: { settle: 1100, run: build, prove: (n) => { if (out(join(cwd(), `build/bridge-${compiler}`), '--marker') !== String(n)) throw new Error(`${compiler}: stale binary`); } } },
+    marker: 'src/api.cpp', edit: (s, n) => s.replace(/return \d+; \/\/ BENCH_MARKER/, `return ${n}; // BENCH_MARKER`),
+    cmd: [join(BIN, `cpp-${compiler}`)],
+  };
+};
+const cargo = (verb, target, ...flags) => timed('cargo', [verb, '--locked', '--offline', ...flags], dir('rust'), { CARGO_TARGET_DIR: cargoTarget(target) });
+const blood = (cache, ...args) => timed(BLOOD, args, dir('blood'), { BLOOD_CACHE_DIR: bloodCache(cache) });
+const bloodBuild = (n) => blood(n, 'build', 'bridge.main', '-o', join(WORK, `blood-bin-${n}`));
+
 const ENGINES = {
+  ...(FIVE ? { 'cpp-clang': cpp('clang'), 'cpp-ftlc': cpp('ftlc') } : {}),
   rust: {
     prepare: (n) => rmSync(cargoTarget(n), { recursive: true, force: true }),
-    build: (n) => timed('cargo', ['build', '--release', '--locked', '--offline'], dir('rust'), { CARGO_TARGET_DIR: cargoTarget(n) }),
-    check: () => timed('cargo', ['check', '--locked', '--offline'], dir('rust'), { CARGO_TARGET_DIR: cargoTarget('check') }),
+    build: (n) => cargo('build', n, '--release'), built: () => join(cargoTarget(0), 'release/rust-bridge'),
+    check: () => cargo('check', 'check'),
+    edits: { oneLineBuild: { run: () => cargo('build', 0, '--release') }, oneLineDebugBuild: { run: () => cargo('build', 'debug') } },
     marker: 'src/bench.rs', edit: (s, n) => s.replace(/^ {4}\d+ \/\/ BENCH_MARKER/m, `    ${n} // BENCH_MARKER`),
-    cmd: [process.env.RUST_BIN ?? join(cargoTarget(0), 'release/rust-bridge')],
+    cmd: [process.env.RUST_BIN ?? (FIVE ? join(BIN, 'rust') : join(cargoTarget(0), 'release/rust-bridge'))],
   },
   blood: {
     // Dependency source is fetched before timing, as cargo's crates already are.
-    prepare: (n) => { rmSync(bloodCache(n), { recursive: true, force: true }); timed(BLOOD, ['pkg', 'fetch'], dir('blood'), { BLOOD_CACHE_DIR: bloodCache(n) }); },
-    build: (n) => timed(BLOOD, ['build', 'bridge.main', '-o', join(WORK, `blood-bin-${n}`)], dir('blood'), { BLOOD_CACHE_DIR: bloodCache(n) }),
-    check: () => timed(BLOOD, ['check'], dir('blood'), { BLOOD_CACHE_DIR: bloodCache('check') }),
+    prepare: (n) => { rmSync(bloodCache(n), { recursive: true, force: true }); blood(n, 'pkg', 'fetch'); },
+    build: bloodBuild, built: () => join(WORK, 'blood-bin-0'),
+    check: () => blood('check', 'check'),
+    // The marker sits in a tiny module, Blood's best case, so an edit in the larger hub module is timed too.
+    edits: { oneLineBuild: { run: () => bloodBuild(0) }, oneLineHubCheck: { run: () => blood('check', 'check'), hub: true }, oneLineHubBuild: { run: () => bloodBuild(0), hub: true } },
+    hub: { marker: 'src/hub.blood', edit: (s, n) => s.replace('16_777_216', String(16_777_216 + n)) },
     marker: 'src/marker.blood', edit: (s, n) => s.replace(/-> i64 \{ \d+ \}/, `-> i64 { ${n} }`),
-    cmd: [process.env.BLOOD_BIN ?? join(WORK, 'blood-bin-0')],
+    cmd: [process.env.BLOOD_BIN ?? (FIVE ? join(BIN, 'blood') : join(WORK, 'blood-bin-0'))],
   },
   node: {
     check: () => timed(process.execPath, ['--check', 'src/marker.mjs'], dir('node')),
@@ -233,7 +265,7 @@ async function pass(engine) {
   };
 
   const writesDelivered = await arm(WRITES);
-  const start = performance.timeOrigin + performance.now();
+  const start = hrNow();
   r.write = await load(PORT, WRITES, CONCURRENCY, write, 201);
   r.write.allDeliveredMs = (await writesDelivered()).done - start;
   const { events, ...delivery } = await report();
@@ -241,6 +273,16 @@ async function pass(engine) {
   r.write.delivery = { ...delivery, expected: WRITES * SUBSCRIBERS, uniqueIds: new Set(ids).size, inCommitOrder: ids.every((v, i) => !i || v > ids[i - 1]) };
   const d = r.write.delivery;
   if (d.deliveries !== d.expected || !d.identicalOrder || !d.inCommitOrder || d.uniqueIds !== WRITES || d.stillOpen !== SUBSCRIBERS) throw new Error(`bad delivery: ${JSON.stringify(d)}`);
+
+  if (FIVE) {
+    const lags = [];
+    for (let i = 0; i < FANOUTS; i++) {
+      const delivered = await arm(1), t = hrNow();
+      if ((await conn.send(write(i))).status !== 201) throw new Error('fan-out write failed');
+      lags.push((await delivered()).done - t);
+    }
+    r.fanout = percentiles(lags);
+  }
 
   const ws = await openWsOrThrow(PORT);
   const rtts = [];
@@ -271,6 +313,41 @@ async function pass(engine) {
   return r;
 }
 
+async function slowClients(engine) {
+  const r = { loadAtStart: loadavg()[0] };
+  const { child } = await launch(engine, freshDb());
+  const clients = fork(join(HERE, 'lib/slow-clients.mjs'), [String(PORT), String(SLOW_CLIENTS)]);
+  live.add(clients);
+  await nextMsg(clients, 'paused');
+  const expected = SLOW_BURSTS * SLOW_LINES;
+  const exec = request('POST', '/v1/exec', { cmd: 'seq', args: ['1', String(SLOW_LINES)] }), health = request('GET', '/health', undefined, null);
+  let peakRss = 0, bursting = true;
+  const sample = () => new Promise((resolve) => execFile('ps', ['-o', 'rss=', '-p', String(child.pid)], (_, text) => { peakRss = Math.max(peakRss, Number(text) / 1024); resolve(); }));
+  const sampler = (async () => { while (bursting) { await sample(); await sleep(25); } })();
+  const healthMs = [];
+  const prober = (async () => { const c = await HttpConn.open(PORT); while (bursting) { const t = performance.now(); await c.send(health); healthMs.push(performance.now() - t); await sleep(5); } c.close(); })();
+  const t0 = performance.now();
+  const replies = await Promise.all(Array.from({ length: SLOW_BURSTS }, async () => { const c = await HttpConn.open(PORT); try { return await c.send(exec); } finally { c.close(); } }));
+  r.execMs = performance.now() - t0;
+  if (replies.some((a) => a.status !== 200 || JSON.parse(a.body).lines !== SLOW_LINES)) throw new Error(`${engine}: exec failed under slow clients`);
+  await sleep(500);
+  r.whilePaused = memory(child.pid);
+  const settled = nextMsg(clients, 'settled');
+  clients.send({ resume: expected });
+  Object.assign(r, (await settled).settled);
+  bursting = false;
+  await Promise.all([sampler, prober]);
+  await sleep(1000);
+  r.after = memory(child.pid);
+  r.peakFootprintMB = Number(/phys_footprint_peak: (\d+) B/.exec(out('/usr/bin/footprint', '-f', 'bytes', '-p', String(child.pid)))[1]) / 1048576;
+  r.peakRssMB = Math.max(peakRss, r.whilePaused.rssMB);
+  r.healthMaxMs = Math.max(...healthMs);
+  clients.kill();
+  live.delete(clients);
+  r.exit = await stop(child);
+  return r;
+}
+
 /** A server that does no work: shows how fast this load client can go on the Mac right now. */
 async function startCeiling() {
   const cp = fork(join(HERE, 'lib/ceiling.mjs'), ['7441']);
@@ -283,7 +360,25 @@ async function startCeiling() {
 }
 /** Waits out busy spells. It never looks at a bridge, so it cannot favour one. */
 const QUIET_REQ_PER_SEC = 50_000;
-const GATE_BUDGET_MS = 40_000;
+const GATE_BUDGET_MS = FIVE ? 600_000 : 40_000;
+
+/** `--5way` only: before each timed step, waits until most of the CPU is idle. Like the gate, it never looks at a bridge. */
+const IDLE_WANTED = 0.6, IDLE_BUDGET_MS = 45 * 60_000;
+const idleLog = [];
+let idleWaited = 0;
+async function calm() {
+  if (!FIVE || QUICK) return;
+  const ticks = () => cpus().reduce(([idle, all], { times: t }) => [idle + t.idle, all + t.idle + t.user + t.sys + t.nice + t.irq], [0, 0]);
+  const t0 = performance.now();
+  for (let good = 0; ;) {
+    const [i0, a0] = ticks();
+    await sleep(700);
+    const [i1, a1] = ticks(), idle = (i1 - i0) / (a1 - a0);
+    good = idle >= IDLE_WANTED ? good + 1 : 0;
+    if (good === 2 || idleWaited + performance.now() - t0 > IDLE_BUDGET_MS) { idleLog.push({ idle, load: loadavg()[0], calm: good === 2 }); break; }
+  }
+  idleWaited += performance.now() - t0;
+}
 
 /** Non-blank, non-comment source lines, without tests, counted the same way for each language. */
 function linesOfCode(engine) {
@@ -301,54 +396,116 @@ process.on('exit', () => { live.forEach((c) => c.kill('SIGKILL')); });
 process.on('SIGINT', () => process.exit(130));
 process.on('SIGTERM', () => process.exit(143));
 
-const FILE = join(HERE, 'results.json');
+const FILE = join(HERE, FIVE ? 'results-5way.json' : 'results.json');
 const results = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
 results.hardware = {
   chip: out('sysctl', '-n', 'machdep.cpu.brand_string'), cores: Number(out('sysctl', '-n', 'hw.ncpu')), ramGB: totalmem() / 2 ** 30,
   macOS: `${out('sw_vers', '-productVersion')} (${out('sw_vers', '-buildVersion')})`,
   node: process.version, rustc: out('rustc', '--version'), blood: out(BLOOD, '--version'),
 };
-results.config = { ...N, READS, WRITES, CONCURRENCY, SUBSCRIBERS, PINGS, EXECS, PANES, WARMUP };
+if (FIVE) Object.assign(results.hardware, { clang: out('clang', '--version').split('\n')[0], ftlc: out(FTLC, '--version').split('\n')[0] });
+results.config = { ...N, READS, WRITES, CONCURRENCY, SUBSCRIBERS, PINGS, EXECS, PANES, WARMUP, ...(FIVE ? { FANOUTS, SLOW_CLIENTS, SLOW_BURSTS, SLOW_LINES } : {}) };
 results.engines ??= {};
 const R = results.engines;
 for (const e of NAMES) R[e] ??= {};
 const stage = { startedAt: new Date().toISOString(), power: out('pmset', '-g', 'batt').split('\n')[0], loadAverageAtStart: loadavg() };
 
 const STAGES = {
-  build() {
-    const runs = { rust: [], blood: [] };
-    for (let i = 0; i < N.clean; i++) for (const e of rotate(['rust', 'blood'], i)) {
+  async build() {
+    const builds = NAMES.filter((e) => ENGINES[e].build);
+    const runs = Object.fromEntries(builds.map((e) => [e, []]));
+    for (let i = 0; i < N.clean; i++) for (const e of rotate(builds, i)) {
       ENGINES[e].prepare(i);
-      runs[e].push(ENGINES[e].build(i) / 1000);
-      log(`clean release build ${e}: ${runs[e].at(-1).toFixed(1)} s`);
+      await calm();
+      runs[e].push(ENGINES[e].build(i));
+      log(`clean release build ${e}: ${(runs[e].at(-1).ms / 1000).toFixed(2)} s, CPU ${(runs[e].at(-1).cpuMs / 1000).toFixed(2)} s`);
     }
-    for (const e of ['rust', 'blood']) R[e].cleanBuildS = summary(runs[e]);
+    for (const e of builds) {
+      R[e].cleanBuildS = summary(runs[e].map((r) => r.ms / 1000));
+      if (FIVE) { R[e].cleanBuildCpuS = summary(runs[e].map((r) => r.cpuMs / 1000)); R[e].cleanBuildLoad = runs[e].map((r) => r.load); }
+    }
+    // The measured binaries are kept apart from the ones the edit stage rebuilds.
+    if (FIVE) { mkdirSync(BIN, { recursive: true }); for (const e of builds) cpSync(ENGINES[e].built(), join(BIN, e)); }
     R.node.cleanBuildS = null;
   },
 
-  check() {
-    const runs = Object.fromEntries(NAMES.map((e) => [e, []]));
+  async check() {
+    const checked = NAMES.filter((e) => ENGINES[e].check);
+    const runs = Object.fromEntries(checked.map((e) => [e, []]));
     const file = (e) => join(dir(e), ENGINES[e].marker);
-    const markers = Object.fromEntries(NAMES.map((e) => [e, readFileSync(file(e), 'utf8')]));
+    const markers = Object.fromEntries(checked.map((e) => [e, readFileSync(file(e), 'utf8')]));
     if (!existsSync(bloodCache('check'))) ENGINES.blood.prepare('check');
-    for (const e of NAMES) ENGINES[e].check();
-    for (let i = 0; i < N.check; i++) for (const e of rotate(NAMES, i)) {
+    for (const e of checked) ENGINES[e].check();
+    for (let i = 0; i < N.check; i++) for (const e of rotate(checked, i)) {
       const edited = ENGINES[e].edit(markers[e], 100 + i);
       if (edited === markers[e]) throw new Error(`${e}: marker not found`);
+      await calm();
       writeFileSync(file(e), edited);
       runs[e].push(ENGINES[e].check());
     }
     const bytes = (p) => statSync(p).size;
     const src = join(dir('node'), 'src');
     const scripts = readdirSync(src).reduce((sum, f) => sum + bytes(join(src, f)), 0);
-    R.rust.sizeBytes = { total: bytes(ENGINES.rust.cmd[0]) };
-    R.blood.sizeBytes = { total: bytes(ENGINES.blood.cmd[0]) };
+    for (const e of NAMES.filter((e) => ENGINES[e].build)) {
+      const file = ENGINES[e].cmd[0];
+      R[e].sizeBytes = { total: bytes(file) };
+      if (!FIVE) continue;
+      cpSync(file, `${file}.stripped`);
+      const strip = spawnSync('strip', [`${file}.stripped`], { encoding: 'utf8' });
+      R[e].sizeBytes.stripped = strip.status === 0 ? bytes(`${file}.stripped`) : null;
+      if (strip.status !== 0) R[e].sizeBytes.stripError = strip.stderr.trim().replace(/\/\S*\/(?=[^/\s]+$)/, ''); // no local temp path
+      R[e].links = out('otool', '-L', file).split('\n').slice(1).map((l) => l.trim().split(' ')[0]);
+    }
     R.node.sizeBytes = { total: bytes(process.execPath) + scripts, runtime: bytes(process.execPath), scripts };
     for (const e of NAMES) {
-      writeFileSync(file(e), markers[e]);
-      R[e].oneLineCheckMs = summary(runs[e]);
       R[e].linesOfCode = linesOfCode(e);
-      log(`${e}: one-line check ${R[e].oneLineCheckMs.median.toFixed(0)} ms, ${R[e].linesOfCode} lines, ${(R[e].sizeBytes.total / 1e6).toFixed(1)} MB`);
+      if (ENGINES[e].check) {
+        writeFileSync(file(e), markers[e]);
+        R[e].oneLineCheckMs = summary(runs[e].map((r) => r.ms));
+        if (FIVE) R[e].oneLineCheckCpuMs = summary(runs[e].map((r) => r.cpuMs));
+      }
+      log(`${e}: one-line check ${R[e].oneLineCheckMs?.median.toFixed(0) ?? 'n/a'} ms, ${R[e].linesOfCode} lines, ${(R[e].sizeBytes.total / 1e6).toFixed(1)} MB`);
+    }
+  },
+
+  /** One-line edit, then everything up to a new runnable binary. The first round of each is thrown away. */
+  async edit() {
+    if (!FIVE) throw new Error('edit needs --5way');
+    const jobs = NAMES.flatMap((e) => Object.entries(ENGINES[e].edits ?? {}).map(([name, job]) => {
+      const target = job.hub ? ENGINES[e].hub : ENGINES[e], file = join(dir(e), target.marker);
+      return { e, name, job, target, file, original: readFileSync(file, 'utf8'), runs: [] };
+    }));
+    if (!existsSync(bloodCache('check'))) ENGINES.blood.prepare('check');
+    for (let i = -1; i < N.edit; i++) for (const j of rotate(jobs, i + 1)) {
+      const edited = j.target.edit(j.original, 201 + i);
+      if (edited === j.original) throw new Error(`${j.e}: marker not found`);
+      await sleep(j.job.settle ?? 0);
+      await calm();
+      writeFileSync(j.file, edited);
+      const r = j.job.run();
+      j.job.prove?.(201 + i);
+      if (i >= 0) j.runs.push(r);
+      log(`${i < 0 ? 'warm-up ' : ''}${j.e} ${j.name}: ${r.ms.toFixed(0)} ms, CPU ${r.cpuMs.toFixed(0)} ms`);
+    }
+    for (const j of jobs) {
+      writeFileSync(j.file, j.original);
+      Object.assign(R[j.e], { [`${j.name}Ms`]: summary(j.runs.map((r) => r.ms)), [`${j.name}CpuMs`]: summary(j.runs.map((r) => r.cpuMs)), [`${j.name}Load`]: j.runs.map((r) => r.load) });
+    }
+  },
+
+  /** 200 clients stop reading, the bridge streams 40,000 lines to each, then they read again. */
+  async slow() {
+    if (!FIVE) throw new Error('slow needs --5way');
+    for (const e of NAMES) R[e].slowRuns = [];
+    for (let i = 0; i < N.slow; i++) for (const e of rotate(NAMES, i)) {
+      await calm();
+      const r = await slowClients(e);
+      R[e].slowRuns.push(r);
+      log(`slow clients ${e}: peak footprint ${r.peakFootprintMB.toFixed(0)} MB, peak RSS ${r.peakRssMB.toFixed(0)} MB, ${r.complete}/${SLOW_CLIENTS} got everything, ${r.dropped} dropped, /health max ${r.healthMaxMs.toFixed(0)} ms, exit ${r.exit}`);
+    }
+    for (const e of NAMES) {
+      const pick = (f) => summary(R[e].slowRuns.map(f));
+      Object.assign(R[e], { slowPeakFootprintMB: pick((r) => r.peakFootprintMB), slowPeakRssMB: pick((r) => r.peakRssMB), slowAfterFootprintMB: pick((r) => r.after.footprintMB), slowComplete: pick((r) => r.complete), slowDropped: pick((r) => r.dropped), slowHealthMaxMs: pick((r) => r.healthMaxMs) });
     }
   },
 
@@ -362,10 +519,11 @@ const STAGES = {
   },
 
   async speed() {
-    for (const e of ['rust', 'node', 'blood']) if (!QUICK && R[e].smoke?.passed !== R[e].smoke?.total) throw new Error('run the contract stage first');
+    for (const e of NAMES) if (!QUICK && R[e].smoke?.passed !== R[e].smoke?.total) throw new Error('run the contract stage first');
     // One launch each is thrown away: macOS scans a new binary the first time it runs.
     const cold = Object.fromEntries(NAMES.map((e) => [e, []]));
     for (let i = -1; i < N.cold; i++) for (const e of rotate(NAMES, i + 1)) {
+      await calm();
       const { child, ms } = await launch(e, freshDb());
       await stop(child);
       if (i >= 0) cold[e].push(ms);
@@ -379,6 +537,7 @@ const STAGES = {
     const gates = [];
     let waited = 0;
     for (let i = 0; i < N.passes; i++) for (const e of rotate(NAMES, i)) {
+      await calm();
       let perSec = await idle.probe();
       const t = performance.now();
       while (perSec < QUIET_REQ_PER_SEC && waited + performance.now() - t < GATE_BUDGET_MS) { await sleep(250); perSec = await idle.probe(); }
@@ -398,6 +557,7 @@ const STAGES = {
         writePerSec: pick((p) => p.write.perSec), writeP50: pick((p) => p.write.p50), writeP99: pick((p) => p.write.p99),
         allDeliveredMs: pick((p) => p.write.allDeliveredMs), deliveredPerSec: pick((p) => (WRITES * SUBSCRIBERS / p.write.allDeliveredMs) * 1000),
         pingP50: pick((p) => p.ping.p50), pingP99: pick((p) => p.ping.p99), execMs: pick((p) => p.exec.medianMs),
+        ...(FIVE ? { fanoutP50: pick((p) => p.fanout.p50), fanoutP99: pick((p) => p.fanout.p99) } : {}),
         broadcastDeliveries: R[e].passes.reduce((sum, p) => sum + p.write.delivery.deliveries, 0),
       });
     }
@@ -435,5 +595,6 @@ if (!STAGES[STAGE]) throw new Error(`usage: node run.mjs ${Object.keys(STAGES).j
 await STAGES[STAGE]();
 stage.finishedAt = new Date().toISOString();
 stage.loadAverageAtEnd = loadavg();
+if (FIVE) Object.assign(stage, { idleWaitedMs: idleWaited, stepsNotCalm: idleLog.filter((x) => !x.calm).length, medianLoadAtSteps: idleLog.length ? median(idleLog.map((x) => x.load)) : null, idleLog });
 (results.stages ??= {})[STAGE] = stage;
 if (!QUICK && !ONLY) writeFileSync(FILE, JSON.stringify(results, null, 2) + '\n');

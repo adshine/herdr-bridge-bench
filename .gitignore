@@ -1,6 +1,7 @@
 # Build output
 target/
 blood-bridge/build/
+cpp-bridge/build/
 .blood/
 node_modules/
 *.o
@@ -19,3 +20,4 @@ node_modules/
 video/
 bench/.sources.sha
 bench/TWEET-THREAD.md
+bench/TWEET-PART2.md

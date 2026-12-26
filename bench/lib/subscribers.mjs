@@ -9,7 +9,7 @@ const clients = await Promise.all(Array.from({ length: count }, async () => {
   const client = { frames: [], closed: false };
   ws.onText = (text) => {
     client.frames.push(Buffer.from(text));
-    if (++total === target) process.send({ done: performance.timeOrigin + performance.now(), total });
+    if (++total === target) process.send({ done: Number(process.hrtime.bigint()) / 1e6, total });
   };
   ws.onClose = () => { client.closed = true; };
   return client;
